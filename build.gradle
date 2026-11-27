@@ -1,0 +1,143 @@
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+    id 'idea'
+    alias libs.plugins.modDevGradle
+}
+
+version = mod_version
+group = mod_group_id
+
+base {
+    archivesName = "${mod_id}-${minecraft_version}-neoforge"
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+    withSourcesJar()
+}
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://modmaven.dev'; content { includeGroup 'de.mari_023' } }
+    maven { url = 'https://cursemaven.com'; content { includeGroup 'curse.maven' } }
+    maven { url = 'https://api.modrinth.com/maven'; content { includeGroup 'maven.modrinth' } }
+}
+
+// Dev runtime mods never enter the published jar. MDG's runClient uses clientRuntimeClasspath,
+// which does not inherit localRuntime unless the second line is present.
+configurations {
+    runtimeClasspath.extendsFrom localRuntime
+    clientRuntimeClasspath.extendsFrom localRuntime
+}
+
+neoForge {
+    version = project.neo_version
+
+    parchment {
+        mappingsVersion = project.parchment_mappings_version
+        minecraftVersion = project.parchment_minecraft_version
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+    }
+
+    runs {
+        client { client() }
+        server {
+            server()
+            programArgument '--nogui'
+            gameDirectory.set(layout.projectDirectory.dir('run/server'))
+        }
+        data {
+            data()
+            programArguments.addAll '--mod', project.mod_id, '--all',
+                    '--output', file('src/generated/resources/').getAbsolutePath(),
+                    '--existing', file('src/main/resources/').getAbsolutePath()
+        }
+        gameTestServer {
+            type = 'gameTestServer'
+            gameDirectory.set(layout.projectDirectory.dir('run/gametest'))
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+    }
+}
+
+sourceSets.main.resources {
+    srcDir 'src/generated/resources'
+}
+
+// Public CurseForge releases are the default compatibility targets; local builds can be supplied
+// via -Ptece_jar=/path/to/jar or -Pthaumaturge_jar=/path/to/jar for diagnostics.
+def resolveLocalJar = { String propName ->
+    def jarFile = file(providers.gradleProperty(propName).get())
+    if (!jarFile.isFile()) {
+        throw new GradleException("Property -P${propName} points to a missing file: ${jarFile}")
+    }
+    return files(jarFile)
+}
+
+def teceDependency = providers.gradleProperty('tece_jar').isPresent()
+        ? resolveLocalJar('tece_jar')
+        : "curse.maven:thaumic-energistics-ce-1731454:${tece_cf_file_id}"
+
+def thaumaturgeDependency = providers.gradleProperty('thaumaturge_jar').isPresent()
+        ? resolveLocalJar('thaumaturge_jar')
+        : "curse.maven:thaumaturge-1628024:${thaumaturge_cf_file_id}"
+
+dependencies {
+    compileOnly("de.mari_023:ae2wtlib_api:${ae2wtlib_api_version}") { transitive = false }
+    compileOnly 'org.jspecify:jspecify:1.0.0'
+
+    // Required base mods and transitive API dependencies aligned with Thaumic Energistics CE 2.7.6.
+    implementation teceDependency
+    implementation thaumaturgeDependency
+    implementation "maven.modrinth:ae2:${ae2_version}"
+    implementation "maven.modrinth:guideme:${guideme_version}"
+    implementation "maven.modrinth:jei:${jei_version}"
+    implementation "maven.modrinth:jade:${jade_version}"
+    implementation "maven.modrinth:curios:${curios_version}"
+    implementation "maven.modrinth:terrablender:${terrablender_version}"
+    implementation "maven.modrinth:lithostitched:${lithostitched_version}"
+    implementation "maven.modrinth:apollib:${apollib_version}"
+}
+
+var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    var replaceProperties = [minecraft_version       : minecraft_version,
+                             minecraft_version_range : minecraft_version_range,
+                             neo_version             : neo_version,
+                             neo_version_range       : neo_version_range,
+                             loader_version_range    : loader_version_range,
+                             mod_id                  : mod_id,
+                             mod_name                : mod_name,
+                             mod_license             : mod_license,
+                             mod_version             : mod_version,
+                             mod_authors             : mod_authors,
+                             mod_description         : mod_description,
+                             tece_version_range      : tece_version_range,
+                             thaumaturge_version_range: thaumaturge_version_range,
+                             ae2_version_range       : ae2_version_range,
+                             ae2wtlib_api_version    : ae2wtlib_api_version]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from 'src/main/templates'
+    into layout.buildDirectory.dir('generated/sources/modMetadata')
+}
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+tasks.withType(Javadoc).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+processResources {
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE
+    exclude '**/.gitkeep'
+}

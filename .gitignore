@@ -1,0 +1,41 @@
+# Gradle / build output
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Dev run directory: worlds, configs, logs and translated resource packs
+run/
+logs/
+
+# Local-only dependency artifacts and optional compatibility builds
+libs/*.jar
+libs/compat/
+
+# IDE metadata
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+.factorypath
+
+# Agent tool scratch directories. These are tool-generated, not the project memory layer.
+.workbuddy-ai/
+.workbuddy/
+.pi/
+.qoder/
+.vscode/
+
+# Machine-specific notes and coordinates; see docs/DEV_ENV.local.example.md
+docs/local/
+MOD-DESCRIPTION*.md
+
+# JVM crash logs and scratch evidence
+hs_err_pid*.log
+replay_pid*.log
+*.log
+_scratch/
+
+# OS files
+.DS_Store
+Thumbs.db

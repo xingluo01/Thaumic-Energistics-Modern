@@ -1,0 +1,7 @@
+[versions]
+minecraft = "1.21.1"
+neoforge = "21.1.265"
+moddevgradle = "2.0.141"
+
+[plugins]
+modDevGradle = { id = "net.neoforged.moddev", version.ref = "moddevgradle" }

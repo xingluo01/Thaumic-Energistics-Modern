@@ -1,0 +1,56 @@
+name: Build
+
+# 普通 push / PR 只构建与检查，不发布。发布见 release.yml（tag v* 触发）。
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build
+        run: |
+          chmod +x gradlew
+          ./gradlew build --stacktrace
+
+      # 上传前断言产物集合里只有本模组的 jar：上游 mod（Thaumaturge / Thaumic Energistics CE / AE2 等）不能当自己的产物发布。
+      - name: Assert no upstream jar in artifacts
+        run: |
+          set -euo pipefail
+          MOD_ID=$(sed -n 's/^mod_id=//p' gradle.properties | head -n 1)
+          test -n "$MOD_ID"
+          for jar in build/libs/*.jar; do
+            base=$(basename "$jar")
+            case "$base" in
+              *thaumaturge*|*thaumicenergistics_ce*|*appliedenergistics2*)
+                echo "::error::Upstream dependency jar must not be published: $jar"
+                exit 1
+                ;;
+              "$MOD_ID"-*) ;;
+              *)
+                echo "::error::Unexpected jar in build/libs: $jar"
+                exit 1
+                ;;
+            esac
+          done
+
+      - name: Upload the jars
+        uses: actions/upload-artifact@v4
+        with:
+          name: thaumicenergistics-modern-jars
+          path: build/libs/*.jar
+          if-no-files-found: error

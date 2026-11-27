@@ -1,0 +1,170 @@
+name: Release
+
+# tag v* 触发：构建 -> 发布说明 -> Modrinth -> CurseForge -> GitHub Release。
+# workflow_dispatch 可预演：dry_run=true 时只构建并生成说明，不上传。
+# 策略与凭据清单见 docs/CI_RELEASE.md。复制到新项目后按文档"去污清单"修改。
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag (vX.Y.Z)
+        required: true
+        type: string
+      dry_run:
+        description: Build and collect changelog only
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+          fetch-depth: 0
+
+      - name: Resolve version and artifact
+        id: meta
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          mod_id=$(sed -n 's/^mod_id=//p' gradle.properties | head -n 1)
+          test -n "$version" && test -n "$mod_id"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "mod_id=${mod_id}" >> "$GITHUB_OUTPUT"
+          echo "JAR=build/libs/${mod_id}-1.21.1-neoforge-${version}.jar" >> "$GITHUB_ENV"
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Validate release configuration
+        if: ${{ env.DRY_RUN != 'true' }}
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          MODRINTH_PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}
+          CURSEFORGE_PROJECT_ID: ${{ vars.CURSEFORGE_PROJECT_ID }}
+        run: |
+          set -euo pipefail
+          for name in MODRINTH_TOKEN CURSEFORGE_TOKEN MODRINTH_PROJECT_ID CURSEFORGE_PROJECT_ID; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing $name. Configure it in Settings -> Secrets and variables -> Actions."
+              exit 1
+            fi
+          done
+
+      - name: Build
+        run: |
+          chmod +x gradlew
+          ./gradlew build --stacktrace -Pmod_version=${{ steps.meta.outputs.version }}
+
+      - name: Assert the artifact exists and no upstream jar is present
+        run: |
+          set -euo pipefail
+          test -f "$JAR" || { echo "::error::Expected artifact missing: $JAR"; exit 1; }
+          for jar in build/libs/*.jar; do
+            case "$(basename "$jar")" in
+              "${{ steps.meta.outputs.mod_id }}"'-'*) ;;
+              *) echo "::error::Unexpected jar in build/libs: $jar"; exit 1 ;;
+            esac
+          done
+
+      - name: Collect changelog
+        id: changelog
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          BODY=""
+          SOURCE="none"
+          if [ -f CHANGELOG.md ]; then
+            BODY=$(awk -v ver="$VERSION" '
+              index($0, "## [") == 1 {
+                if (found) exit
+                if (index($0, "[" ver "]") > 0) { found = 1; next }
+              }
+              found { print }
+            ' CHANGELOG.md | sed -e '/./,$!d')
+            if [ -n "$BODY" ]; then SOURCE="CHANGELOG.md"; fi
+          fi
+          if [ -z "$BODY" ]; then
+            SOURCE="commit log"
+            PREVIOUS=$(git describe --tags --match 'v[0-9]*' --abbrev=0 "${TAG}^" 2>/dev/null || true)
+            if [ -n "$PREVIOUS" ]; then
+              BODY=$(git log --no-merges --pretty=format:'- %s (%h)' "${PREVIOUS}..${TAG}")
+            else
+              BODY=$(git log --no-merges --pretty=format:'- %s (%h)' "${TAG}")
+            fi
+          fi
+          echo "changelog source: $SOURCE (${#BODY} chars)"
+          {
+            echo "body<<CHANGELOG_EOF"
+            echo "# ${{ steps.meta.outputs.mod_id }} $VERSION"
+            echo
+            echo "$BODY"
+            echo
+            echo "CHANGELOG_EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Publish to Modrinth
+        if: ${{ env.DRY_RUN != 'true' }}
+        uses: Kir-Antipov/mc-publish@v3.3.0
+        with:
+          modrinth-id: ${{ vars.MODRINTH_PROJECT_ID }}
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          files: ${{ env.JAR }}
+          name: ${{ steps.meta.outputs.mod_id }} ${{ steps.meta.outputs.version }}
+          version: ${{ steps.meta.outputs.version }}
+          version-type: release
+          changelog: ${{ steps.changelog.outputs.body }}
+          game-versions: 1.21.1
+          loaders: neoforge
+          java: '21'
+          fail-mode: fail
+
+      - name: Publish to CurseForge
+        if: ${{ env.DRY_RUN != 'true' }}
+        uses: itsmeow/curseforge-upload@v3.1.2
+        with:
+          token: ${{ secrets.CURSEFORGE_TOKEN }}
+          project_id: ${{ vars.CURSEFORGE_PROJECT_ID }}
+          game_endpoint: minecraft
+          file_path: ${{ env.JAR }}
+          display_name: ${{ steps.meta.outputs.mod_id }} ${{ steps.meta.outputs.version }} [NeoForge 1.21.1]
+          release_type: release
+          changelog: ${{ steps.changelog.outputs.body }}
+          changelog_type: markdown
+          # 数字 id 且含环境组：1.21.1=11779, NeoForge=10150, Client=9638, Server=9639
+          game_versions: '11779,10150,9638,9639'
+          # 按项目去污：slug 逗号后不加空格（Action 不 trim），匹配不到会静默丢弃。
+          relations: ${{ vars.CURSEFORGE_RELATIONS }}
+
+      - name: Create GitHub release
+        if: ${{ env.DRY_RUN != 'true' }}
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ env.TAG }}
+          body: ${{ steps.changelog.outputs.body }}
+          files: ${{ env.JAR }}
+          fail_on_unmatched_files: true
+          generate_release_notes: false

@@ -1,0 +1,38 @@
+# Thaumic Energistics Modern
+
+`Thaumic Energistics CE`（Minecraft 1.21.1 / NeoForge）的现代化功能附加模组。
+
+- **Mod ID**：`thaumicenergistics_modern`
+- **包名**：`com.xingluo.thaumicenergistics_modern`
+- **版本基线**：Minecraft `1.21.1` / NeoForge `21.1.265`（最低运行区间 `[21.1.248, 21.2.0)`） / Java `21`
+- **必选前置**：`thaumicenergistics_ce`（`>= 2.7.6`）、`ae2`（`>= 19.2`）、`thaumaturge`（`>= 1.1.1`）
+- **可选集成**：`ae2wtlib`（`ae2wtlib_api >= 19.5.1`）、`jei`、`guideme`、`curios`
+
+## 职责边界
+
+- **本仓承接**：ME 奥术编码终端（面板/独立无线/AE2WTLib 无线）、奥术合成终端现代化增强（补货/付费偏好持久化/清网格/结果槽优化）、奥术编码 JEI 配方转移与 GuideME 指南补充。
+- **不纳入本仓**：JEI「从物品提取要素」兼容页（独立迁入 `Thaumaturge-JEI`）；`Thaumic Energistics CE` 本体纯 Bug 修复直接回馈上游仓库。
+
+## 常用命令
+
+```bash
+./gradlew compileJava        # 编译检查
+./gradlew build              # 全量构建（产出 build/libs/thaumicenergistics_modern-*.jar）
+./gradlew runClient          # 启动开发客户端（Windows 亦可双击 run_client.bat）
+./gradlew runServer          # 启动独立服务端（工作目录 run/server）
+./gradlew runData            # 数据生成（输出至 src/generated/resources）
+./gradlew runGameTestServer  # GameTest
+```
+
+### 本地前置覆盖（可选）
+
+默认从公开 Maven（CurseMaven / Modrinth / ModMaven）解析依赖；本地联调未发布的前置构建时可通过 Gradle 属性覆写：
+
+```bash
+./gradlew build -Ptece_jar=/abs/path/to/thaumicenergistics_ce.jar
+./gradlew build -Pthaumaturge_jar=/abs/path/to/thaumaturge.jar
+```
+
+## 文档地图
+
+参见 [AGENTS.md](AGENTS.md) 与 `docs/` 目录。
