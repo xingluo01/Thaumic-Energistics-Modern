@@ -1,0 +1,953 @@
+package com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.menu;
+
+import appeng.api.config.Actionable;
+import appeng.api.inventories.InternalInventory;
+import appeng.api.networking.security.IActionSource;
+import appeng.api.stacks.AEItemKey;
+import appeng.api.stacks.AEKey;
+import appeng.api.storage.ITerminalHost;
+import appeng.api.upgrades.Upgrades;
+import appeng.api.storage.StorageHelper;
+import appeng.core.definitions.AEItems;
+import appeng.menu.SlotSemantic;
+import appeng.menu.SlotSemantics;
+import appeng.menu.me.common.IncrementalUpdateHelper;
+import appeng.menu.slot.AppEngSlot;
+import appeng.menu.slot.FakeSlot;
+import appeng.menu.slot.PatternTermSlot;
+import appeng.menu.slot.RestrictedInputSlot;
+import appeng.util.inv.AppEngInternalInventory;
+import appeng.util.inv.InternalInventoryHost;
+import appeng.util.inv.filter.IAEItemFilter;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import net.minecraft.network.chat.Component;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import org.jspecify.annotations.Nullable;
+import com.beiwu.thaumicenergistics_ce.inventory.HandlerKnowledgeCore;
+import com.beiwu.thaumicenergistics_ce.menu.MenuEssentiaTerminalBase;
+import com.beiwu.thaumicenergistics_ce.recipe.arcane.ThEArcanePattern;
+import com.beiwu.thaumicenergistics_ce.registry.TECEItems;
+import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.ArcaneEncodingMode;
+import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.part.PartArcaneEncodingTerminal;
+
+/**
+ * ME 奥术编码终端的菜单。
+ * 没有编码模式：网格只按奥术合成解析，编码结果写进知识核心，不产出样板物品。
+ * 知识核心里的样板以只读槽位常驻在右侧，点击选中；网格为空时按编码按钮删除选中项。
+ * 成本模型与知识编码器一致：样板自带 vis 与晶体需求，编码本身不额外扣费。
+ */
+public class MenuArcaneEncodingTerminal extends MenuEssentiaTerminalBase implements InternalInventoryHost {
+
+    public static final int GRID_SIZE = PartArcaneEncodingTerminal.GRID_SIZE;
+
+    public static final int PATTERN_COLUMNS = 3;
+
+    public static final int PATTERN_ROWS = 7;
+
+    public static final int PATTERN_SLOTS = PATTERN_COLUMNS * PATTERN_ROWS;
+
+    /** 知识核心的 21 个样板槽，只读展示，点击选中。 */
+    public static final SlotSemantic CORE_PATTERNS =
+            SlotSemantics.register("THAUMICENERGISTICS_MODERN_CORE_PATTERNS", true);
+
+    /**
+     * 知识核心槽自己的语义。不能借用 AE2 的 {@code STORAGE}：那个语义是终端物品列表用的，
+     * 在样式文档里对它写 {@code hidden} 会连物品列表一起关掉。
+     */
+    public static final SlotSemantic CORE_SLOT =
+            SlotSemantics.register("THAUMICENERGISTICS_MODERN_CORE_SLOT", false);
+
+    /** 客户端动作：编码网格，或在网格为空时删除选中样板。 */
+    private static final String ACTION_ENCODE = "encode";
+
+    /** 客户端动作：清空编码网格。 */
+    private static final String ACTION_CLEAR = "clear";
+
+    /** 客户端动作：选中核心里的某个样板，-1 取消选中。 */
+    private static final String ACTION_SELECT = "selectPattern";
+
+    /** 客户端动作：切换「允许替代品」。 */
+    private static final String ACTION_SET_SUBSTITUTION = "setSubstitution";
+
+    /** 客户端动作：切换「允许流体替代」。 */
+    private static final String ACTION_SET_FLUID_SUBSTITUTION = "setFluidSubstitution";
+
+    /** 客户端动作：切换编码模式。 */
+    private static final String ACTION_SET_MODE = "setMode";
+
+    /** 客户端动作：界面重建后请服务端补一次全量物品列表。 */
+    private static final String ACTION_REFRESH_REPO = "refreshRepo";
+
+    /** 标准模式下空白样板槽维持的数量：少于这个数就从网络补，槽本身仍按原版上限 64 堆叠。 */
+    private static final int BLANK_KEEP = 4;
+
+    /** 网络里没货时的重试间隔（tick），免得每帧都去摸一次网络。 */
+    private static final int BLANK_RETRY_TICKS = 20;
+
+    public static final int STATUS_READY = 0;
+    public static final int STATUS_ENCODED = 1;
+    public static final int STATUS_NO_RECIPE = 2;
+    public static final int STATUS_CORE_FULL = 3;
+    public static final int STATUS_ALREADY_STORED = 4;
+    public static final int STATUS_NO_CORE = 6;
+    public static final int STATUS_GRID_EMPTY = 7;
+    /** 标准模式：空白样板槽空了，编码不出来。 */
+    public static final int STATUS_NO_BLANK = 8;
+    /** 标准模式：上一张奥术样板还没取走，产物槽被占着。 */
+    public static final int STATUS_OUTPUT_FULL = 9;
+
+    /** 标准模式：空网格下把产物槽里的奥术样板还原成了空白样板。 */
+    public static final int STATUS_RESET_BLANK = 10;
+    /** 与知识编码器同值：状态码是对外协议，不要各写一套。 */
+    public static final int STATUS_RESEARCH_LOCKED = 5;
+
+    /** 网格、核心与选中项的宿主：线缆部件或无线终端物品。 */
+    private final @Nullable ArcaneEncodingStorage storage;
+
+    private final AppEngInternalInventory gridFallback = new AppEngInternalInventory(this, GRID_SIZE);
+
+    private final AppEngInternalInventory coreFallback = new AppEngInternalInventory(this, 1);
+
+    private final AppEngInternalInventory blanksFallback = new AppEngInternalInventory(this, 1);
+
+    private final AppEngInternalInventory outputFallback = new AppEngInternalInventory(this, 1);
+
+    private final InternalInventory grid;
+
+    private final InternalInventory core;
+
+    /** 标准模式的空白样板槽与编码产物槽；知识核心模式下两格都隐藏。 */
+    private final InternalInventory blanks;
+
+    private final InternalInventory patternOutput;
+
+    /** 知识核心槽、空白样板槽、产物槽与 21 格镜像，按模式切换显隐。 */
+    private AppEngSlot coreSlot;
+
+    private AppEngSlot blankSlot;
+
+    private AppEngSlot outputSlot;
+
+    private final List<AppEngSlot> mirrorSlots = new ArrayList<>(PATTERN_SLOTS);
+
+    /** 核心样板镜像：服务端每帧按核心内容刷新，客户端只负责画。 */
+    private final AppEngInternalInventory patterns = new AppEngInternalInventory(this, PATTERN_SLOTS);
+
+    private final List<FakeSlot> gridSlots = new ArrayList<>(GRID_SIZE);
+
+    /** 配方产物预览。和 AE2 合成编码页一样是只读展示槽，内容由菜单自己算。 */
+    private final PatternTermSlot resultSlot;
+
+    /** 上一次算预览时的网格签名，网格没动就不重翻配方表。 */
+    private int lastPreviewSignature = Integer.MIN_VALUE;
+
+    @appeng.menu.guisync.GuiSync(300)
+    public int selectedPattern = -1;
+
+    @appeng.menu.guisync.GuiSync(301)
+    public int status = STATUS_READY;
+
+    @appeng.menu.guisync.GuiSync(302)
+    public boolean hasCore;
+
+    @appeng.menu.guisync.GuiSync(303)
+    public int storedPatterns;
+
+    /**
+     * 编码时是否把配方材料里的「任意成员」录进样板。关掉的话样板只认它显示的那一个物品。
+     * 和 AE2 编码终端一样是本次打开界面的状态，不写进零件。
+     */
+    @appeng.menu.guisync.GuiSync(304)
+    public boolean substitution = true;
+
+    /**
+     * 允许流体替代的界面开关。TECE 2.7.6 的样板记录没有对应字段，
+     * 因此它只参与界面显示，不改变写进知识核心的内容。
+     */
+    @appeng.menu.guisync.GuiSync(305)
+    public boolean fluidSubstitution = true;
+
+    /**
+     * 当前编码模式，取 {@link ArcaneEncodingMode#value()}（1 知识核心 / 2 标准，0 = 还没确定）。客户端只读这个字段决定画什么，
+     * 真正的切换走 {@link #setMode(int)} 到服务端落地。
+     */
+    @appeng.menu.guisync.GuiSync(306)
+    public int mode = ArcaneEncodingMode.KNOWLEDGE_CORE.value();
+
+    private int lastMirroredCore = -1;
+
+    /** 空白样板补货的重试倒计时，网络没货时用它退避。 */
+    private int blankRetryCooldown;
+
+    public MenuArcaneEncodingTerminal(
+            MenuType<?> menuType, int id, Inventory playerInventory, ITerminalHost host) {
+        super(menuType, id, playerInventory, host);
+        this.storage = host instanceof ArcaneEncodingStorage found ? found : null;
+        this.grid = storage == null ? gridFallback : storage.encodingGrid();
+        this.core = storage == null ? coreFallback : storage.encodingCore();
+        this.blanks = storage == null ? blanksFallback : storage.encodingBlankPatterns();
+        this.patternOutput = storage == null ? outputFallback : storage.encodingPatternOutput();
+
+        Player owner = playerInventory.player;
+        IAEItemFilter placeholdersTakeNothing = new IAEItemFilter() {
+            @Override
+            public boolean allowInsert(InternalInventory inventory, int slot, ItemStack stack) {
+                refusePlaceholderInsert(owner);
+                return false;
+            }
+        };
+        gridFallback.setFilter(placeholdersTakeNothing);
+        coreFallback.setFilter(placeholdersTakeNothing);
+        blanksFallback.setFilter(placeholdersTakeNothing);
+        outputFallback.setFilter(placeholdersTakeNothing);
+
+        for (int i = 0; i < GRID_SIZE; i++) {
+            FakeSlot slot = new FakeSlot(grid, i);
+            slot.setHideAmount(true);
+            gridSlots.add((FakeSlot) addSlot(slot, SlotSemantics.CRAFTING_GRID));
+        }
+
+        // 产物预览：AE2 的合成编码页把结果画在箭头右边那个框里，位置来自 json 的
+        // CRAFTING_RESULT（left 106 / bottom 140），正好在 Vis 读数下面。
+        this.resultSlot = new PatternTermSlot();
+        addSlot(resultSlot, SlotSemantics.CRAFTING_RESULT);
+
+        this.coreSlot = new AppEngSlot(core, PartArcaneEncodingTerminal.CORE_SLOT) {
+            @Override
+            public boolean mayPlace(ItemStack stack) {
+                return stack.is(TECEItems.KNOWLEDGE_CORE.get());
+            }
+        };
+        addSlot(coreSlot, CORE_SLOT);
+
+        // 标准模式的两格，直接照 AE2 样板编码终端那两格的实现：
+        // BLANK_PATTERN 用 RestrictedInputSlot 的 BLANK_PATTERN 类型（只收空白样板，空槽画样板幽灵图标），
+        // ENCODED_PATTERN 用 ENCODED_PATTERN 类型并限 1 个。位置由样式文档给，与 AE2 同为 147/165、147/118。
+        this.blankSlot = new RestrictedInputSlot(
+                RestrictedInputSlot.PlacableItemType.BLANK_PATTERN, blanks, 0);
+        addSlot(blankSlot, SlotSemantics.BLANK_PATTERN);
+
+        RestrictedInputSlot encodedSlot =
+                new RestrictedInputSlot(RestrictedInputSlot.PlacableItemType.ENCODED_PATTERN, patternOutput, 0);
+        encodedSlot.setStackLimit(1);
+        this.outputSlot = encodedSlot;
+        addSlot(encodedSlot, SlotSemantics.ENCODED_PATTERN);
+
+        for (int i = 0; i < PATTERN_SLOTS; i++) {
+            AppEngSlot slot = new AppEngSlot(patterns, i) {
+                @Override
+                public boolean mayPlace(ItemStack stack) {
+                    return false;
+                }
+
+                @Override
+                public boolean mayPickup(Player player) {
+                    return false;
+                }
+            };
+            // 空槽画 AE2 的空样板水印；以前是屏幕自己遍历槽位补画，槽位图标本身就带这个能力。
+            slot.setIcon(appeng.client.gui.Icon.BACKGROUND_BLANK_PATTERN);
+            mirrorSlots.add(slot);
+            addSlot(slot, CORE_PATTERNS);
+        }
+
+        registerClientAction(ACTION_ENCODE, this::encode);
+        registerClientAction(ACTION_CLEAR, this::clearGrid);
+        registerClientAction(ACTION_SELECT, Integer.class, this::selectPattern);
+        registerClientAction(ACTION_SET_SUBSTITUTION, Boolean.class, this::setSubstitution);
+        registerClientAction(ACTION_SET_FLUID_SUBSTITUTION, Boolean.class, this::setFluidSubstitution);
+        registerClientAction(ACTION_SET_MODE, Integer.class, this::setMode);
+        registerClientAction(ACTION_REFRESH_REPO, this::refreshRepo);
+
+
+        // 打开界面时先把模式定下来：客户端也要立刻知道，界面才能一次选中对的样式文档。
+        ArcaneEncodingMode initial = storage == null ? ArcaneEncodingMode.KNOWLEDGE_CORE : storage.encodingMode();
+        this.mode = initial.value();
+        // 两个开关跟模式一样存在宿主上，关界面再开还是上次的选择。
+        if (storage != null) {
+            this.substitution = storage.encodingSubstitution();
+            this.fluidSubstitution = storage.encodingFluidSubstitution();
+        }
+        if (!isClientSide()) {
+            applyModeSlots(initial);
+        }
+    }
+
+    /** 当前模式。客户端读同步字段，服务端读宿主，避免两边各算一套。 */
+    public ArcaneEncodingMode currentMode() {
+        return ArcaneEncodingMode.byValue(mode);
+    }
+
+    /**
+     * 切模式：先落地到宿主（持久化），再按模式摆槽位。
+     * 服务端还要顺带处理空白样板：进标准模式从网络拉 4 个，退回核心模式时把剩的还回去。
+     */
+    public void setMode(int value) {
+        if (isClientSide()) {
+            sendClientAction(ACTION_SET_MODE, value);
+            return;
+        }
+        ArcaneEncodingMode target = ArcaneEncodingMode.byValue(value);
+        if (storage == null || target == storage.encodingMode()) {
+            return;
+        }
+        if (target == ArcaneEncodingMode.STANDARD) {
+            // 先补货再写模式：模式写入会顺手把整份 NBT 推给客户端，
+            // 反过来的话客户端会先收到「新模式 + 空样板槽」，看起来就是样板槽空着。
+            pullBlankPatterns(BLANK_KEEP);
+            storage.setEncodingMode(target);
+        } else {
+            returnStandardModeItems();
+            storage.setEncodingMode(target);
+        }
+        applyModeSlots(target);
+        // 整份容器内容重发一次：切模式会改槽位显隐，而 AppEngSlot.getItem() 对禁用槽返回空栈，
+        // 增量同步的「上次发送值」会被污染，导致个别格（如空白样板槽）在客户端一直显示为空。
+        resyncSlots();
+        status = STATUS_READY;
+        broadcastChanges();
+    }
+
+    /**
+     * 按模式开关槽位。服务端是权威：客户端那边由样式文档的 {@code hidden} 驱动，
+     * 但文档只会隐藏、不会恢复，所以切回来时还得靠这里把 {@code isSlotEnabled} 打开。
+     */
+    private void applyModeSlots(ArcaneEncodingMode mode) {
+        this.mode = mode.value();
+        boolean core = mode == ArcaneEncodingMode.KNOWLEDGE_CORE;
+        coreSlot.setSlotEnabled(core);
+        blankSlot.setSlotEnabled(!core);
+        outputSlot.setSlotEnabled(!core);
+        for (AppEngSlot slot : mirrorSlots) {
+            slot.setSlotEnabled(core);
+        }
+    }
+
+    /**
+     * 服务端的槽位显隐只由编码模式决定，客户端的隐藏请求一律忽略（只影响它自己那边的渲染）。
+     *
+     * <p>放行会出事：切模式那一瞬间客户端可能还拿着旧文档，把新模式下要用的槽发成 {@code HIDE_SLOT}，
+     * 服务端禁用后没人恢复；而 {@link AppEngSlot#getItem()} 对禁用槽返回空栈，容器同步就会一直
+     * 给客户端推「空」，表现正是「标准模式下样板与物品不绘制」。</p>
+     */
+    @Override
+    public void hideSlot(String semantic) {
+        if (!isClientSide() && isModeOwnedSemantic(SlotSemantics.get(semantic))) {
+            applyModeSlots(currentMode());
+            return;
+        }
+        super.hideSlot(semantic);
+    }
+
+    private static boolean isModeOwnedSemantic(@Nullable SlotSemantic semantic) {
+        return semantic == CORE_SLOT
+                || semantic == SlotSemantics.BLANK_PATTERN
+                || semantic == SlotSemantics.ENCODED_PATTERN
+                || semantic == CORE_PATTERNS;
+    }
+
+    /**
+     * 界面靠样式文档的 {@code hidden} 决定这一模式要藏哪些槽，而 AE2 默认不允许客户端隐藏槽位，
+     * 必须在这里显式放行这四组。只放行编码终端自己的槽组。
+     */
+    @Override
+    protected boolean canSlotsBeHidden(SlotSemantic semantic) {
+        return isModeOwnedSemantic(semantic);
+    }
+
+    /**
+     * 把整份槽位内容重发一次。
+     *
+     * <p>槽位被禁用时 {@code AppEngSlot.getItem()} 返回空栈，增量同步据此记下「已发送空」；
+     * 之后再启用时如果值恰好一致，就不会补发，客户端那格就永久显示为空。整份重发可以一次性抹平。</p>
+     */
+    private void resyncSlots() {
+        if (!(getPlayer() instanceof net.minecraft.server.level.ServerPlayer serverPlayer)) {
+            return;
+        }
+        var items = net.minecraft.core.NonNullList.withSize(slots.size(), ItemStack.EMPTY);
+        for (int i = 0; i < slots.size(); i++) {
+            items.set(i, slots.get(i).getItem());
+        }
+        serverPlayer.connection.send(new net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket(
+                containerId, incrementStateId(), items, getCarried()));
+    }
+
+    /** 客户端是否已经拿到过一次物品列表的全量数据。 */
+    private boolean clientRepoLoaded;
+
+    /**
+     * 界面重建后要补一次全量物品列表。
+     *
+     * <p>切编码模式会重建界面，而 {@code MEStorageScreen} 在构造器里新建一个 {@code Repo}；
+     * 服务端只发增量，新列表永远收不到内容，表现就是「切到标准模式后物品全没了」。
+     * 这里把服务端的增量更新器重置成「全量」并把当前所有键塞进去，再立刻广播一次。</p>
+     *
+     * <p>首次打开界面不需要：那时服务端本来就会发全量。</p>
+     */
+    public void refreshRepo() {
+        if (isClientSide()) {
+            if (clientRepoLoaded) {
+                sendClientAction(ACTION_REFRESH_REPO);
+            }
+            clientRepoLoaded = true;
+            return;
+        }
+        IncrementalUpdateHelper helper =
+                ((com.xingluo.thaumicenergistics_modern.mixin.MEStorageMenuAccessor) this).modern$updateHelper();
+        // 必须 reset 而不是 clear：clear 只置 fullUpdate，serial 映射还留着，
+        // 于是这些键会被当成「引用已有 serial」发出去；而客户端的新列表从没见过这些 serial，
+        // 会按「首次见到但信息不全」直接跳过，列表依旧是空的。
+        helper.reset();
+        // 注意：本类的 storage 是宿主接口，网络存储要显式取父类的同名字段。
+        for (AEKey key : super.storage.getAvailableStacks().keySet()) {
+            helper.addChange(key);
+        }
+        broadcastChanges();
+    }
+
+    /**
+     * 界面每次 {@code init()} 前调一次：把四个槽组全部打开，之后由样式文档的
+     * {@code hidden} 决定这一模式要藏哪些。菜单在重建界面时不会重建，槽位状态是留着的。
+     */
+    public void resetSlotVisibility() {
+        coreSlot.setSlotEnabled(true);
+        blankSlot.setSlotEnabled(true);
+        outputSlot.setSlotEnabled(true);
+        for (AppEngSlot slot : mirrorSlots) {
+            slot.setSlotEnabled(true);
+        }
+    }
+
+    /**
+     * 兜底：把当前模式该显示的槽组重新打开。样式文档仍是显隐的声明处，
+     * 这里只负责「该显示的一定显示」——菜单在重建界面时不会重建，槽位状态是留着的，
+     * 一旦哪一步漏了恢复，槽和里面的物品就整块不画了。
+     */
+    public void ensureModeSlotsVisible(ArcaneEncodingMode mode) {
+        boolean core = mode == ArcaneEncodingMode.KNOWLEDGE_CORE;
+        if (core) {
+            coreSlot.setSlotEnabled(true);
+            for (AppEngSlot slot : mirrorSlots) {
+                slot.setSlotEnabled(true);
+            }
+        } else {
+            blankSlot.setSlotEnabled(true);
+            outputSlot.setSlotEnabled(true);
+        }
+    }
+
+    /**
+     * 进标准模式时先垫 4 个空白样板：编码一次消耗一个，省得每次都得手动塞。
+     * 网络里不够 4 个就有多少拉多少，拉不到也不拦着切模式——手塞同样能编。
+     */
+    private void pullBlankPatterns(int wanted) {
+        if (blanks.getStackInSlot(0).getCount() >= wanted) {
+            return;
+        }
+        AEItemKey key = AEItemKey.of(AEItems.BLANK_PATTERN.stack(1));
+        if (key == null) {
+            return;
+        }
+        int missing = wanted - blanks.getStackInSlot(0).getCount();
+        // 注意：本类的 storage 是宿主接口，网络存储要显式取父类的同名字段。
+        long pulled = super.storage == null
+                ? 0
+                : StorageHelper.poweredExtraction(
+                        energySource, super.storage, key, missing, getActionSource(), Actionable.MODULATE);
+        if (pulled <= 0) {
+            return;
+        }
+        ItemStack stack = blanks.getStackInSlot(0);
+        if (stack.isEmpty()) {
+            blanks.setItemDirect(0, AEItems.BLANK_PATTERN.stack((int) pulled));
+        } else {
+            stack.grow((int) pulled);
+            blanks.setItemDirect(0, stack);
+        }
+    }
+
+    /**
+     * 退回知识核心模式：空白样板与没取走的奥术样板都要离开这两格。
+     * 先塞网络，网络装不下进背包，背包也满了就丢在脚边——和合成终端清网格的顺序一致。
+     */
+    private void returnStandardModeItems() {
+        returnStack(blanks.getStackInSlot(0));
+        blanks.setItemDirect(0, ItemStack.EMPTY);
+        returnStack(patternOutput.getStackInSlot(0));
+        patternOutput.setItemDirect(0, ItemStack.EMPTY);
+    }
+
+    private void returnStack(ItemStack stack) {
+        if (stack.isEmpty()) {
+            return;
+        }
+        ItemStack remaining = stack.copy();
+        AEItemKey key = AEItemKey.of(remaining);
+        if (key != null && super.storage != null) {
+            long inserted = StorageHelper.poweredInsert(
+                    energySource, super.storage, key, remaining.getCount(), getActionSource(), Actionable.MODULATE);
+            if (inserted > 0) {
+                remaining.shrink((int) Math.min(inserted, remaining.getCount()));
+            }
+        }
+        if (remaining.isEmpty()) {
+            return;
+        }
+        if (!getPlayer().getInventory().add(remaining)) {
+            getPlayer().drop(remaining, false);
+        }
+    }
+
+    public InternalInventory gridInventory() {
+        return grid;
+    }
+
+    public InternalInventory coreInventory() {
+        return core;
+    }
+
+    public List<Slot> gridSlots() {
+        return new ArrayList<>(getSlots(SlotSemantics.CRAFTING_GRID));
+    }
+
+    public List<Slot> patternSlots() {
+        return getSlots(CORE_PATTERNS);
+    }
+
+
+    /**
+     * 编码按钮。网格有内容时解析成奥术配方：核心模式写进知识核心，标准模式产出奥术样板。
+     * 核心模式下网格为空且选中了核心里的样板时，把那条样板删掉；删除只在网格为空时发生，
+     * 避免一次点击同时做两件事。
+     */
+    public void encode() {
+        if (isClientSide()) {
+            sendClientAction(ACTION_ENCODE);
+            return;
+        }
+        Level level = filledLevel();
+        if (level == null || storage == null) {
+            status = STATUS_READY;
+            return;
+        }
+        boolean standard = currentMode() == ArcaneEncodingMode.STANDARD;
+        List<ItemStack> cells = gridCells();
+        if (ThEArcanePattern.isGridEmpty(cells)) {
+            if (standard) {
+                // 空网格下按编码 = 撤销：把产物槽里那张奥术样板还原成空白样板，方便重编。
+                ItemStack encoded = patternOutput.getStackInSlot(0);
+                if (!encoded.isEmpty() && ThEArcanePattern.ofItem(encoded, level.registryAccess()) != null) {
+                    patternOutput.setItemDirect(0, AEItems.BLANK_PATTERN.stack(encoded.getCount()));
+                                status = STATUS_RESET_BLANK;
+                    broadcastChanges();
+                    return;
+                }
+                status = STATUS_GRID_EMPTY;
+                return;
+            }
+            HandlerKnowledgeCore handler = coreHandler(level);
+            if (handler == null) {
+                status = STATUS_NO_CORE;
+                return;
+            }
+            int selected = storage.selectedEncodingPattern();
+            var stored = handler.patterns();
+            if (selected < 0 || selected >= stored.size()) {
+                status = STATUS_GRID_EMPTY;
+                return;
+            }
+            if (!handler.removeByResult(stored.get(selected).result())) {
+                status = STATUS_GRID_EMPTY;
+                return;
+            }
+            storage.setSelectedEncodingPattern(-1);
+            status = STATUS_ENCODED;
+            broadcastChanges();
+            return;
+        }
+        if (standard) {
+            if (blanks.getStackInSlot(0).isEmpty()) {
+                status = STATUS_NO_BLANK;
+                return;
+            }
+            if (!patternOutput.getStackInSlot(0).isEmpty()) {
+                status = STATUS_OUTPUT_FULL;
+                return;
+            }
+        } else if (coreHandler(level) == null) {
+            status = STATUS_NO_CORE;
+            return;
+        }
+        ThEArcanePattern resolved = ThEArcanePattern.resolveGrid(level, cells);
+        if (resolved == null) {
+            status = STATUS_NO_RECIPE;
+            return;
+        }
+        // 替代品开关只影响这一次编码的结果：关掉就抹掉格位标签，样板此后只认显示的物品。
+        // TECE 2.7.6 的 ThEArcanePattern 还没有流体替代字段，该开关目前只改变界面提示，
+        // 不会写进样板；见 ArcaneEncodingAddon 的报告。
+        ThEArcanePattern pattern = applySubstitution(resolved, substitution);
+        // 研究门槛与知识编码器同一套：样板能存，前提是玩家解锁了产出它的研究。
+        if (getPlayer() instanceof net.minecraft.server.level.ServerPlayer server
+                && !pattern.gate()
+                        .map(gate -> com.leclowndu93150.thaumaturge.api.recipe.ResearchGate.passes(server, gate))
+                        .orElse(true)) {
+            status = STATUS_RESEARCH_LOCKED;
+            return;
+        }
+        if (standard) {
+            ItemStack encoded = pattern.toItem(level.registryAccess());
+            if (encoded.isEmpty()) {
+                status = STATUS_NO_RECIPE;
+                return;
+            }
+            patternOutput.setItemDirect(0, encoded);
+            // 一张样板一个空白：扣在真正产出之后，产物写不进去时不会白吃样板。
+            blanks.extractItem(0, 1, false);
+            clearGridInternal();
+                status = STATUS_ENCODED;
+            broadcastChanges();
+            return;
+        }
+        HandlerKnowledgeCore handler = coreHandler(level);
+        if (handler == null) {
+            status = STATUS_NO_CORE;
+            return;
+        }
+        if (handler.patternFor(pattern.result()) != null) {
+            status = STATUS_ALREADY_STORED;
+            return;
+        }
+        if (!handler.store(pattern)) {
+            status = STATUS_CORE_FULL;
+            return;
+        }
+        clearGridInternal();
+        status = STATUS_ENCODED;
+        broadcastChanges();
+    }
+
+    private void clearGridInternal() {
+        for (int i = 0; i < GRID_SIZE; i++) {
+            grid.setItemDirect(i, ItemStack.EMPTY);
+        }
+    }
+
+    /**
+     * 按「允许替代品」重建样板：关掉时把九个格位标签清空。
+     * 发布版 TECE 的记录没有 {@code withEncodingFlags}，只能在这里按公开构造器的契约重写。
+     */
+    private static ThEArcanePattern applySubstitution(ThEArcanePattern pattern, boolean substitutes) {
+        if (substitutes) {
+            return pattern;
+        }
+        List<TagKey<Item>> noTags = Collections.nCopies(ThEArcanePattern.MAX_GRID, null);
+        return new ThEArcanePattern(
+                pattern.result(),
+                pattern.grid(),
+                pattern.ingredients(),
+                pattern.gridWidth(),
+                pattern.gridHeight(),
+                pattern.crystals(),
+                pattern.baseVis(),
+                pattern.research(),
+                pattern.researchStage(),
+                noTags);
+    }
+
+    /**
+     * 清空编码网格，对应 AE2 合成编码页上的那个小叉按钮。
+     * 网格是模板格：FakeSlot 不会真的把物品从玩家身上扣走，所以这里只抹掉"要编什么"，
+     * 不往背包里塞东西——照抄合成终端的退回逻辑会凭空复制物品。
+     */
+    public void clearGrid() {
+        if (isClientSide()) {
+            sendClientAction(ACTION_CLEAR);
+            return;
+        }
+        boolean changed = false;
+        for (int i = 0; i < GRID_SIZE; i++) {
+            if (!grid.getStackInSlot(i).isEmpty()) {
+                grid.setItemDirect(i, ItemStack.EMPTY);
+                changed = true;
+            }
+        }
+        status = STATUS_READY;
+        if (changed) {
+            broadcastChanges();
+        }
+    }
+
+    /**
+     * JEI 转移过来的九格模板。只写网格，不搬运真实物品：
+     * 编码网格记录的是"要编什么"，网络与背包里的库存不在这里扣。
+     */
+    public void applyEncodedGrid(List<ItemStack> cells) {
+        if (isClientSide()) {
+            return;
+        }
+        for (int i = 0; i < GRID_SIZE && i < cells.size(); i++) {
+            grid.setItemDirect(i, cells.get(i));
+        }
+        status = STATUS_READY;
+        broadcastChanges();
+    }
+
+    /** 界面上的「允许替代品」开关；客户端只发动作，值以服务端为准。 */
+    public void setSubstitution(boolean value) {
+        if (isClientSide()) {
+            sendClientAction(ACTION_SET_SUBSTITUTION, value);
+            return;
+        }
+        substitution = value;
+        if (storage != null) {
+            storage.setEncodingSubstitution(value);
+        }
+    }
+
+    /** 界面上的「允许流体替代」开关。 */
+    public void setFluidSubstitution(boolean value) {
+        if (isClientSide()) {
+            sendClientAction(ACTION_SET_FLUID_SUBSTITUTION, value);
+            return;
+        }
+        fluidSubstitution = value;
+        if (storage != null) {
+            storage.setEncodingFluidSubstitution(value);
+        }
+    }
+
+    public void selectPattern(int index) {
+        if (isClientSide()) {
+            sendClientAction(ACTION_SELECT, index);
+            return;
+        }
+        if (storage == null) {
+            return;
+        }
+        var stored = coreHandler(filledLevel());
+        int size = stored == null ? 0 : stored.size();
+        storage.setSelectedEncodingPattern(index >= 0 && index < size ? index : -1);
+        broadcastChanges();
+    }
+
+    @Override
+    public void broadcastChanges() {
+        if (!isClientSide()) {
+            refreshState();
+            refreshMirrors();
+            maybeTopUpBlanks();
+        }
+        super.broadcastChanges();
+    }
+
+
+    /**
+     * 标准模式下把空白样板补到 {@link #BLANK_KEEP} 个：编一张少一张，下一 tick 就补回来，
+     * 不用玩家自己再去网络里翻。槽本身仍是原版 64 上限，玩家手动塞多了不会被动。
+     * <p>网络里没货时按 {@link #BLANK_RETRY_TICKS} 退避，避免每 tick 都发一次抽取。</p>
+     */
+    private void maybeTopUpBlanks() {
+        if (currentMode() != ArcaneEncodingMode.STANDARD) {
+            return;
+        }
+        if (blanks.getStackInSlot(0).getCount() >= BLANK_KEEP) {
+            blankRetryCooldown = 0;
+            return;
+        }
+        if (blankRetryCooldown > 0) {
+            blankRetryCooldown--;
+            return;
+        }
+        blankRetryCooldown = BLANK_RETRY_TICKS;
+        pullBlankPatterns(BLANK_KEEP);
+    }
+
+    /**
+     * 源质行的可见性与交互性是两件事：可见性默认就开（见 {@code EssentiaVisibility}），
+     * 交互性只看升级槽里有没有卡。没卡的终端照样看得到源质，只是右键存不进去。
+     */
+    @Override
+    protected boolean essentiaAccessGranted() {
+        // 玩家看到的就是宿主自己的升级栏；AE2 菜单按它构建。
+        return getHost().getUpgrades().isInstalled(TECEItems.ESSENTIA_ACCESS_CARD.get());
+    }
+
+    /** 屏幕问它只为隐藏手势；服务端在动东西之前会再问一次。 */
+    public boolean hasEssentiaAccessCard() {
+        return essentiaAccessGranted();
+    }
+
+    /**
+     * 网格内容被服务端同步下来时重算产物预览。{@link #resultSlot} 是
+     * {@code PatternTermSlot}，只活在客户端：服务端算出来的东西没有同步通道，
+     * 而且服务端每 tick 翻一次配方表也不该做。
+     */
+    @Override
+    public void setItem(int slotId, int stateId, ItemStack stack) {
+        super.setItem(slotId, stateId, stack);
+        refreshPreview();
+    }
+
+    @Override
+    public void initializeContents(int stateId, List<ItemStack> items, ItemStack carried) {
+        super.initializeContents(stateId, items, carried);
+        refreshPreview();
+    }
+
+    /**
+     * 产物预览跟着网格走：格子里摆出能解析的奥术配方就显示产物，否则空着。
+     * 只在客户端算，且网格没动就不重翻配方表。
+     */
+    private void refreshPreview() {
+        if (!isClientSide()) {
+            return;
+        }
+        int signature = gridSignature();
+        if (signature == lastPreviewSignature) {
+            return;
+        }
+        lastPreviewSignature = signature;
+        if (ThEArcanePattern.isGridEmpty(gridCells())) {
+            resultSlot.setResultItem(ItemStack.EMPTY);
+            return;
+        }
+        ThEArcanePattern pattern = currentPattern();
+        resultSlot.setResultItem(pattern == null ? ItemStack.EMPTY : pattern.result().copy());
+    }
+
+    /** 九格内容的一把哈希：格位、物品与数量都算进去。 */
+    private int gridSignature() {
+        int hash = 1;
+        for (int i = 0; i < GRID_SIZE; i++) {
+            ItemStack stack = grid.getStackInSlot(i);
+            int cell = stack.isEmpty() ? 0 : stack.copyWithCount(1).hashCode() * 31 + stack.getCount();
+            hash = hash * 31 + cell;
+        }
+        return hash;
+    }
+
+    @Override
+    public void slotsChanged(net.minecraft.world.Container container) {
+        super.slotsChanged(container);
+        if (!isClientSide()) {
+            // 网格一改，上一次的结果就过期了。不复位的话 NO_RECIPE 会把按钮锁死：
+            // 按钮禁用后点不动，状态也就永远回不到 READY。
+            status = STATUS_READY;
+            refreshState();
+        }
+    }
+
+    /** 把核心里的样板抄进只读槽位；只在核心内容变化时写。 */
+    private void refreshMirrors() {
+        ItemStack coreStack = core.getStackInSlot(PartArcaneEncodingTerminal.CORE_SLOT);
+        int signature = coreStack.isEmpty() ? 0 : coreStack.copyWithCount(1).hashCode() * 31 + coreStack.getComponents().hashCode();
+        if (signature == lastMirroredCore) {
+            return;
+        }
+        lastMirroredCore = signature;
+        HandlerKnowledgeCore handler = coreHandler(filledLevel());
+        List<ItemStack> outputs = handler == null ? List.of() : handler.storedOutputs();
+        for (int i = 0; i < PATTERN_SLOTS; i++) {
+            ItemStack wanted = i < outputs.size() ? outputs.get(i) : ItemStack.EMPTY;
+            if (!ItemStack.matches(patterns.getStackInSlot(i), wanted)) {
+                patterns.setItemDirect(i, wanted.copy());
+            }
+        }
+    }
+
+    private void refreshState() {
+        HandlerKnowledgeCore handler = coreHandler(filledLevel());
+        hasCore = handler != null;
+        storedPatterns = handler == null ? 0 : handler.size();
+        if (storage != null && storage.selectedEncodingPattern() >= storedPatterns) {
+            storage.setSelectedEncodingPattern(-1);
+        }
+        selectedPattern = storage == null ? -1 : storage.selectedEncodingPattern();
+        if (storage != null) {
+            mode = storage.encodingMode().value();
+        }
+    }
+
+    private @Nullable HandlerKnowledgeCore coreHandler(@Nullable Level level) {
+        if (level == null) {
+            return null;
+        }
+        return HandlerKnowledgeCore.of(core.getStackInSlot(PartArcaneEncodingTerminal.CORE_SLOT), level.registryAccess());
+    }
+
+    private @Nullable Level filledLevel() {
+        return getPlayer().level();
+    }
+
+    private List<ItemStack> gridCells() {
+        List<ItemStack> cells = new ArrayList<>(GRID_SIZE);
+        for (int i = 0; i < GRID_SIZE; i++) {
+            cells.add(grid.getStackInSlot(i));
+        }
+        return cells;
+    }
+
+    /** 当前网格解析出的成本；没有配方时为 null。 */
+    public @Nullable ThEArcanePattern currentPattern() {
+        Level level = filledLevel();
+        if (level == null) {
+            return null;
+        }
+        List<ItemStack> cells = gridCells();
+        return ThEArcanePattern.isGridEmpty(cells) ? null : ThEArcanePattern.resolveGrid(level, cells);
+    }
+
+    /** 编码网格是否为空；空网格下按钮改为删除选中样板。 */
+    public boolean gridEmpty() {
+        return ThEArcanePattern.isGridEmpty(gridCells());
+    }
+
+    /** 标准模式下还有没有空白样板可编。 */
+    public boolean hasBlankPattern() {
+        return !blanks.getStackInSlot(0).isEmpty();
+    }
+
+    /** 标准模式下产物槽里是不是一张可以还原成空白样板的奥术样板。 */
+    public boolean canResetPattern() {
+        Level level = filledLevel();
+        if (level == null) {
+            return false;
+        }
+        ItemStack encoded = patternOutput.getStackInSlot(0);
+        return !encoded.isEmpty() && ThEArcanePattern.ofItem(encoded, level.registryAccess()) != null;
+    }
+
+    /** 标准模式下产物槽是否空着；不空就编不了，得先把上一张取走。 */
+    public boolean patternOutputEmpty() {
+        return patternOutput.getStackInSlot(0).isEmpty();
+    }
+
+    private void refusePlaceholderInsert(Player player) {
+        if (player.level().isClientSide) {
+            return;
+        }
+        player.displayClientMessage(
+                Component.translatable("gui.thaumicenergistics_modern.arcane_terminal.not_linked"), true);
+    }
+
+    @Override
+    public boolean stillValid(Player player) {
+        return storage != null && super.stillValid(player);
+    }
+
+    /** 这些容器只服务菜单自身，网格与核心的存档由部件负责。 */
+    @Override
+    public void saveChangedInventory(AppEngInternalInventory inventory) {
+    }
+}

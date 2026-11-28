@@ -107,3 +107,17 @@
 ## 五、维护
 
 新增 dev mod 时，先判断它属于"标准基线"还是某个触发条件下的一组，再更新对应表格，并在 `memory/YYYY-MM-DD.md` 记录坐标来源、版本地板与验证证据。坐标本身以构建脚本为事实源，本表只做规则与索引。
+
+## 六、本项目采用：神秘 + AE2 类型
+
+项目定位是 TECE（Thaumaturge 系）与 AE2 的现代化附加，因此同时命中「项目依赖 AE2」「项目依赖 Thaumaturge」「做神秘系生态验证」三条触发条件。dev 名册与坐标取自同类型工程 `E:/GitHub/Thaumic-Energistics-CE` 的实测配置，声明位置是 `build.gradle`。
+
+| 组 | 采用项 | 声明位置 |
+|---|---|---|
+| 本体（跳过重复） | AE2、GuideME、JEI、Jade、Curios、Thaumaturge、TECE | `implementation` |
+| AE2 条件组 | AE2WTLib、AE2-JEI Integration | `localRuntime` |
+| Thaumaturge 条件组 | GeckoLib（硬前置）、Thaumic Bases、Tinkerer 移植、Forsaken Magic、Void Inspire | `localRuntime` |
+| 标准基线 | Architectury、FTB Library、Spark、ModernFix、KubeJS + Rhino、JustEnoughCharacters、Polymorph、AE2 Pattern Disk、AE2 Omni Cells、Cloth Config | `localRuntime` |
+| 客户端专属 | Sodium、Modern UI、ItemZoomer、Jade Addons、Fusion Connected Textures、Mod Menu、MezzConfig / GUI | `clientLocalRuntime` |
+
+跳过项：EMI（与 JEI 互斥）、TECE 自身发布版（与源码树双份）、多方块/能量、矿石、存储自动化、星辉魔法组（当前无对应兼容代码）。`clientLocalRuntime` 由 `clientRuntimeClasspath.extendsFrom clientLocalRuntime` 接入；该行缺失时 dev 客户端不加载客户端专属 mod。

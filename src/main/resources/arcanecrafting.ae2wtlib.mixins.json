@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "package": "com.xingluo.thaumicenergistics_modern.addons.arcanecrafting.mixin",
+  "plugin": "com.xingluo.thaumicenergistics_modern.mixin.AE2WTLibMixinGate",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "AE2WTArcaneCraftingTerminalMenuHostMixin"
+  ],
+  "client": [],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "minVersion": "0.8"
+}

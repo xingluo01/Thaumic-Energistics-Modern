@@ -1,0 +1,41 @@
+{
+  "_note": "Only entries owned by thaumicenergistics_modern; entries from TECE are merged from its own file.",
+  "values": {
+    "thaumicenergistics_modern:arcane_encoding_terminal": [
+      {
+        "amount": 8,
+        "aspect": "thaumaturge:cognitio"
+      },
+      {
+        "amount": 6,
+        "aspect": "thaumaturge:fabrico"
+      },
+      {
+        "amount": 4,
+        "aspect": "thaumaturge:praecantatio"
+      },
+      {
+        "amount": 4,
+        "aspect": "thaumaturge:ordo"
+      }
+    ],
+    "thaumicenergistics_modern:wireless_arcane_encoding_terminal": [
+      {
+        "amount": 6,
+        "aspect": "thaumaturge:fabrico"
+      },
+      {
+        "amount": 6,
+        "aspect": "thaumaturge:vinculum"
+      },
+      {
+        "amount": 4,
+        "aspect": "thaumaturge:cognitio"
+      },
+      {
+        "amount": 4,
+        "aspect": "thaumaturge:potentia"
+      }
+    ]
+  }
+}

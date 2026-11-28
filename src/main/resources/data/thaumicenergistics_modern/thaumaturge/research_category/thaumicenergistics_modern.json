@@ -1,0 +1,33 @@
+{
+  "background": "thaumaturge:textures/gui/gui_research_back_3_smooth.png",
+  "formula": [
+    {
+      "amount": 20,
+      "aspect": "thaumaturge:cognitio"
+    },
+    {
+      "amount": 15,
+      "aspect": "thaumaturge:machina"
+    },
+    {
+      "amount": 15,
+      "aspect": "thaumaturge:praecantatio"
+    },
+    {
+      "amount": 10,
+      "aspect": "thaumaturge:instrumentum"
+    },
+    {
+      "amount": 10,
+      "aspect": "thaumaturge:ordo"
+    },
+    {
+      "amount": 5,
+      "aspect": "thaumaturge:permutatio"
+    }
+  ],
+  "icon": "thaumicenergistics_modern:textures/item/wireless_arcane_encoding_terminal.png",
+  "index": 8,
+  "overlay_background": "thaumaturge:textures/gui/gui_research_back_over.png",
+  "required_research": "thaumicenergistics_ce:base_energistics"
+}

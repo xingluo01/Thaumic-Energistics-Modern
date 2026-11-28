@@ -39,3 +39,4 @@ _scratch/
 # OS files
 .DS_Store
 Thumbs.db
+src/generated/resources/.cache/

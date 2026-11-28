@@ -1,0 +1,12 @@
+{
+  "parent": "ae2:item/display_base",
+  "textures": {
+    "front_base": "ae2:part/monitor_front",
+    "front_bright": "thaumicenergistics_ce:part/arcane_crafting_terminal/arcane_crafting_terminal_bright",
+    "front_medium": "thaumicenergistics_ce:part/arcane_crafting_terminal/arcane_crafting_terminal_medium",
+    "front_dark": "thaumicenergistics_ce:part/arcane_crafting_terminal/arcane_crafting_terminal_dark",
+    "front_medium_bright": "thaumicenergistics_ce:part/arcane_crafting_terminal/arcane_crafting_terminal_dark",
+    "back": "ae2:part/monitor_back",
+    "sides": "ae2:part/monitor_sides"
+  }
+}

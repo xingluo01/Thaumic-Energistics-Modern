@@ -1,0 +1,24 @@
+{
+  "required": true,
+  "package": "com.xingluo.thaumicenergistics_modern.addons.arcanecrafting.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "ArcaneCraftingResultSlotMixin",
+    "AssemblerCraftRunnerMixin",
+    "MenuArcaneCraftingTerminalMixin",
+    "PartArcaneCraftingTerminalMixin",
+    "PartArcaneCraftingTerminalModelAccessor",
+    "TerminalArcaneCraftingInputMixin",
+    "TerminalArcaneCraftingStoreMixin",
+    "WirelessArcaneCraftingTerminalMenuHostMixin"
+  ],
+  "client": [
+    "ScreenArcaneCraftingTerminalMixin",
+    "ContainerScreenFieldsAccessor",
+    "AEBaseScreenInvoker"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "minVersion": "0.8"
+}

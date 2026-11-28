@@ -1,0 +1,143 @@
+{
+  "$schema": "../schema.json",
+  "includes": [
+    "terminals/terminal.json"
+  ],
+  "slots": {
+    "CRAFTING_GRID": {
+      "left": 33,
+      "bottom": 158,
+      "grid": "BREAK_AFTER_3COLS"
+    },
+    "THAUMICENERGISTICS_CRYSTALS_LEFT": {
+      "left": 15,
+      "bottom": 158,
+      "grid": "VERTICAL"
+    },
+    "THAUMICENERGISTICS_CRYSTALS_RIGHT": {
+      "left": 87,
+      "bottom": 158,
+      "grid": "VERTICAL"
+    },
+    "CRAFTING_RESULT": {
+      "left": 134,
+      "bottom": 140
+    },
+    "STORAGE": {
+      "left": 111,
+      "bottom": 140
+    }
+  },
+  "widgets": {
+    "visRequired": {
+      "$comment": "发布版 ScreenArcaneCraftingTerminal.drawFG 取的就是这个 id（dev 分支改名为 visUpcoming，但 2.7.6.1 的代码没跟着改，缺了会抛 Missing required widget）。位置沿用 dev 布局的两行读数。",
+      "left": 121,
+      "bottom": 165,
+      "width": 41,
+      "height": 9
+    },
+    "visAvailable": {
+      "left": 121,
+      "bottom": 156,
+      "width": 41,
+      "height": 9
+    },
+    "visShortage": {
+      "$comment": "发布版在灵气不足时画一行红字。dev 布局只有两行读数，这一行排在可用行下面、面板右侧的空带上。",
+      "left": 121,
+      "bottom": 147,
+      "width": 41,
+      "height": 9
+    },
+    "visCraftCost": {
+      "left": 109,
+      "bottom": 118,
+      "width": 59,
+      "height": 19
+    },
+    "clearCraftingGrid": {
+      "left": 158,
+      "bottom": 141
+    },
+    "clearToPlayerInv": {
+      "left": 158,
+      "bottom": 131
+    }
+  },
+  "text": {
+    "dialog_title": {
+      "text": {
+        "translate": "gui.ae2.Terminal"
+      },
+      "position": {
+        "left": 8,
+        "top": 6
+      }
+    },
+    "crafting_grid_title": {
+      "text": {
+        "translate": "gui.thaumicenergistics_ce.ArcaneCrafting"
+      },
+      "position": {
+        "left": 8,
+        "bottom": 177
+      }
+    },
+    "player_inventory_title": {
+      "text": {
+        "translate": "container.inventory"
+      },
+      "position": {
+        "left": 8,
+        "bottom": 94
+      }
+    }
+  },
+  "terminalStyle": {
+    "header": {
+      "texture": "thaumicenergistics_ce:textures/gui/arcane_crafting.png",
+      "srcRect": [
+        0,
+        0,
+        195,
+        17
+      ]
+    },
+    "firstRow": {
+      "texture": "thaumicenergistics_ce:textures/gui/arcane_crafting.png",
+      "srcRect": [
+        0,
+        17,
+        195,
+        18
+      ]
+    },
+    "row": {
+      "texture": "thaumicenergistics_ce:textures/gui/arcane_crafting.png",
+      "srcRect": [
+        0,
+        35,
+        195,
+        18
+      ]
+    },
+    "lastRow": {
+      "texture": "thaumicenergistics_ce:textures/gui/arcane_crafting.png",
+      "srcRect": [
+        0,
+        53,
+        195,
+        18
+      ]
+    },
+    "bottom": {
+      "texture": "thaumicenergistics_ce:textures/gui/arcane_crafting.png",
+      "srcRect": [
+        0,
+        71,
+        195,
+        180
+      ]
+    }
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "$schema": "schema.json",
+  "$comment": "知识核心编码模式（默认）。只声明与 arcane_encoding_terminal_base.json 的差异；标准模式那份文档同理。",
+  "includes": [
+    "arcane_encoding_terminal_base.json"
+  ],
+  "slots": {
+    "THAUMICENERGISTICS_MODERN_CORE_SLOT": {
+      "$comment": "知识核心槽：底图在这个位置画了凹槽，空槽覆盖层另由 slotOverlay 背景面板补。",
+      "left": 147,
+      "bottom": 118
+    },
+    "BLANK_PATTERN": {
+      "$comment": "标准模式专用，本模式隐藏。",
+      "left": 147,
+      "bottom": 165,
+      "hidden": true
+    },
+    "ENCODED_PATTERN": {
+      "left": 147,
+      "bottom": 118,
+      "hidden": true
+    },
+    "THAUMICENERGISTICS_MODERN_CORE_PATTERNS": {
+      "$comment": "知识核心里的 21 个样板，只读镜像。",
+      "left": 175,
+      "bottom": 132,
+      "grid": "BREAK_AFTER_3COLS"
+    },
+    "TOOLBOX": {
+      "$comment": "网络工具面板贴在右侧样板面板上（基文档里写的是标准模式的位置）。",
+      "right": -37,
+      "bottom": 60,
+      "grid": "BREAK_AFTER_3COLS"
+    }
+  },
+  "images": {
+    "modePanel": {
+      "$comment": "知识核心的 3 列 x 7 行样板槽面板，含自己的外框。",
+      "texture": "thaumicenergistics_modern:textures/gui/arcane_encoding_modes.png",
+      "textureWidth": 256,
+      "textureHeight": 256,
+      "srcRect": [
+        197,
+        0,
+        59,
+        138
+      ]
+    },
+    "slotOverlay": {
+      "$comment": "知识核心槽的空槽覆盖层。",
+      "texture": "thaumicenergistics_modern:textures/gui/states.png",
+      "textureWidth": 256,
+      "textureHeight": 256,
+      "srcRect": [
+        240,
+        0,
+        16,
+        16
+      ]
+    }
+  },
+  "widgets": {
+    "modePanel": {
+      "left": 174,
+      "bottom": 138
+    },
+    "slotOverlay": {
+      "left": 147,
+      "bottom": 118
+    }
+  }
+}

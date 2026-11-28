@@ -9,6 +9,16 @@ displayName="${mod_name}"
 authors="${mod_authors}"
 description='''${mod_description}'''
 
+[[mixins]]
+config="thaumicenergistics_modern.mixins.json"
+
+[[mixins]]
+config="arcanecrafting.mixins.json"
+
+# 仅 ae2wtlib 在场时生效（AE2WTLibMixinGate 在配置装载阶段探测后决定是否应用）
+[[mixins]]
+config="arcanecrafting.ae2wtlib.mixins.json"
+
 [[dependencies.${mod_id}]]
 modId="neoforge"
 type="required"
@@ -45,8 +55,15 @@ ordering="AFTER"
 side="BOTH"
 
 [[dependencies.${mod_id}]]
+modId="ae2wtlib"
+type="required"
+versionRange="${ae2wtlib_version_range}"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
 modId="ae2wtlib_api"
-type="optional"
+type="required"
 versionRange="[${ae2wtlib_api_version},20)"
 ordering="BEFORE"
 side="BOTH"

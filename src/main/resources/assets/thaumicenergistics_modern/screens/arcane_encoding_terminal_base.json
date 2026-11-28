@@ -1,0 +1,163 @@
+{
+  "$schema": "schema.json",
+  "$comment": "两种编码模式共用的部分：终端外形、合成底板、四个按钮、Vis 与要素读数的锚点。模式差异各自在 arcane_encoding_terminal.json / arcane_encoding_terminal_standard.json 里声明。",
+  "includes": [
+    "terminals/terminal.json"
+  ],
+  "slots": {
+    "CRAFTING_GRID": {
+      "left": 15,
+      "bottom": 158,
+      "grid": "BREAK_AFTER_3COLS"
+    },
+    "CRAFTING_RESULT": {
+      "$comment": "产物预览：底板箭头右边的框，只读展示网格解析出的奥术配方产物。",
+      "left": 106,
+      "bottom": 140
+    }
+  },
+  "images": {
+    "craftingPanel": {
+      "$comment": "奥术合成编码底板：3x3 网格 + 箭头 + 产物框。",
+      "texture": "thaumicenergistics_modern:textures/gui/arcane_encoding_modes.png",
+      "textureWidth": 256,
+      "textureHeight": 256,
+      "srcRect": [
+        0,
+        0,
+        124,
+        66
+      ]
+    },
+    "toolbox": {
+      "texture": "guis/extra_panels.png",
+      "textureWidth": 128,
+      "textureHeight": 128,
+      "srcRect": [
+        69,
+        62,
+        59,
+        66
+      ]
+    }
+  },
+  "text": {
+    "dialog_title": {
+      "text": {
+        "translate": "gui.ae2.Terminal"
+      },
+      "position": {
+        "left": 8,
+        "top": 6
+      }
+    },
+    "crafting_grid_title": {
+      "text": {
+        "translate": "gui.thaumicenergistics_modern.ArcaneEncoding"
+      },
+      "position": {
+        "left": 8,
+        "bottom": 177
+      }
+    },
+    "player_inventory_title": {
+      "text": {
+        "translate": "container.inventory"
+      },
+      "position": {
+        "left": 8,
+        "bottom": 94
+      }
+    }
+  },
+  "terminalStyle": {
+    "header": {
+      "texture": "thaumicenergistics_modern:textures/gui/arcane_encoding.png",
+      "srcRect": [
+        0,
+        0,
+        195,
+        17
+      ]
+    },
+    "firstRow": {
+      "texture": "thaumicenergistics_modern:textures/gui/arcane_encoding.png",
+      "srcRect": [
+        0,
+        17,
+        195,
+        18
+      ]
+    },
+    "row": {
+      "texture": "thaumicenergistics_modern:textures/gui/arcane_encoding.png",
+      "srcRect": [
+        0,
+        35,
+        195,
+        18
+      ]
+    },
+    "lastRow": {
+      "texture": "thaumicenergistics_modern:textures/gui/arcane_encoding.png",
+      "srcRect": [
+        0,
+        53,
+        195,
+        18
+      ]
+    },
+    "bottom": {
+      "texture": "thaumicenergistics_modern:textures/gui/arcane_encoding.png",
+      "srcRect": [
+        0,
+        71,
+        195,
+        180
+      ]
+    }
+  },
+  "widgets": {
+    "encodePattern": {
+      "left": 147,
+      "bottom": 145
+    },
+    "craftingClearPattern": {
+      "left": 70,
+      "bottom": 159
+    },
+    "craftingSubstitutions": {
+      "left": 80,
+      "bottom": 159
+    },
+    "craftingFluidSubstitutions": {
+      "left": 90,
+      "bottom": 159
+    },
+    "craftingPanel": {
+      "left": 8,
+      "bottom": 165
+    },
+    "visCost": {
+      "$comment": "Vis 读数的锚点：文字以这一格为基准居中，只作坐标用，没有对应控件。",
+      "left": 106,
+      "bottom": 140,
+      "width": 16,
+      "height": 16
+    },
+    "aspectCosts": {
+      "$comment": "要素消耗条带：图标在这一格里从左往右排。",
+      "left": 68,
+      "bottom": 120,
+      "width": 64,
+      "height": 21
+    },
+    "toolbox": {
+      "$comment": "网络工具面板背景：跟着 TOOLBOX 槽一起右移 53 + 4、下移 23 + 1。",
+      "right": -36,
+      "bottom": 66,
+      "width": 59,
+      "height": 66
+    }
+  }
+}

@@ -1,0 +1,45 @@
+package com.xingluo.thaumicenergistics_modern.integration.jei;
+
+import com.xingluo.thaumicenergistics_modern.ThaumicEnergisticsModern;
+import mezz.jei.api.IModPlugin;
+import mezz.jei.api.JeiPlugin;
+import mezz.jei.api.registration.IRecipeTransferRegistration;
+import net.minecraft.resources.ResourceLocation;
+
+/**
+ * 真正的 JEI 插件类，只由 JEI 扫描 {@code @JeiPlugin} 发现并加载。
+ *
+ * <p>JEI 是可选前置：没装 JEI 时这个类根本不会被加载，所以带 JEI 类型的代码
+ * 全部留在这里，而主模组侧只调用 JEI 类型无关的安全门
+ * {@link ModernJeiPlugin#init()}。
+ *
+ * <p>这里只移植配方转移那一段；源插件里的催化剂注册、幽灵原料、坩埚/灌注处理
+ * 样板等属于 TECE 本体，不在本次迁移范围内。
+ */
+@JeiPlugin
+public final class ArcaneEncodingJeiPlugin implements IModPlugin {
+
+    private static final ResourceLocation UID =
+            ResourceLocation.fromNamespaceAndPath(ThaumicEnergisticsModern.MOD_ID, "jei");
+
+    /** 构造时打一行日志，便于区分"没被加载"和"加载了但沉默"。 */
+    public ArcaneEncodingJeiPlugin() {
+        ThaumicEnergisticsModern.LOGGER.info("JEI 插件已构造 ({})", UID);
+    }
+
+    @Override
+    public ResourceLocation getPluginUid() {
+        return UID;
+    }
+
+    @Override
+    public void registerRecipeTransferHandlers(IRecipeTransferRegistration registration) {
+        // 注册带自带配方类型的处理器，而不是只给 IRecipeTransferInfo。
+        // info 会被 JEI 的 BasicRecipeTransferHandler 包起来：它假定槽位一一对应，
+        // 12 对 9 时会拒绝转移。
+        // 一个配方类型一个处理器就能服务有线和无线终端，分开注册只会互相替换。
+        registration.addRecipeTransferHandler(
+                new ArcaneEncodingRecipeTransfer(registration.getTransferHelper()),
+                ArcaneJeiRecipeType.arcane());
+    }
+}

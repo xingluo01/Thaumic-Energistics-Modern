@@ -22,13 +22,29 @@ repositories {
     maven { url = 'https://modmaven.dev'; content { includeGroup 'de.mari_023' } }
     maven { url = 'https://cursemaven.com'; content { includeGroup 'curse.maven' } }
     maven { url = 'https://api.modrinth.com/maven'; content { includeGroup 'maven.modrinth' } }
+    // dev 运行期 mod 的坐标仓库；成品 jar 不引用这些组。
+    maven { url = 'https://maven.blamejared.com'; content { includeGroup 'mezz.jei'; includeGroup 'net.mezzdev.config' } }
+    maven { url = 'https://maven.latvian.dev/releases'; content { includeGroupByRegex 'dev\\.latvian\\..*' } }
+    maven { url = 'https://maven.shedaniel.me'; content { includeGroup 'me.shedaniel.cloth' } }
+    maven { url = 'https://jitpack.io'; content { includeGroup 'com.github.rtyley' } }
 }
 
-// Dev runtime mods never enter the published jar. MDG's runClient uses clientRuntimeClasspath,
-// which does not inherit localRuntime unless the second line is present.
+// Dev runtime mods never enter the published jar. clientRuntimeClasspath is wired
+// after the client source set is declared below.
 configurations {
     runtimeClasspath.extendsFrom localRuntime
+}
+
+// client 源集由本仓库显式声明：screen/渲染类只进客户端，主源集与专用服务端保持干净。
+sourceSets {
+    client {
+        compileClasspath += main.output + main.compileClasspath
+        runtimeClasspath += main.output + main.runtimeClasspath
+    }
+}
+configurations {
     clientRuntimeClasspath.extendsFrom localRuntime
+    clientRuntimeClasspath.extendsFrom clientLocalRuntime
 }
 
 neoForge {
@@ -42,11 +58,15 @@ neoForge {
     mods {
         "${mod_id}" {
             sourceSet(sourceSets.main)
+            sourceSet(sourceSets.client)
         }
     }
 
     runs {
-        client { client() }
+        client {
+            client()
+            sourceSet = sourceSets.client
+        }
         server {
             server()
             programArgument '--nogui'
@@ -92,6 +112,10 @@ dependencies {
     compileOnly("de.mari_023:ae2wtlib_api:${ae2wtlib_api_version}") { transitive = false }
     compileOnly 'org.jspecify:jspecify:1.0.0'
 
+    // AE2WTLib 是强依赖：无线编码终端直接复用它的通用终端，不再自带独立实现。
+    // api 类由该 jar 的 jar-in-jar 提供，编译期仍用上面那条 compileOnly 的 api 坐标。
+    implementation "de.mari_023:ae2wtlib:${ae2wtlib_version}"
+
     // Required base mods and transitive API dependencies aligned with Thaumic Energistics CE 2.7.6.
     implementation teceDependency
     implementation thaumaturgeDependency
@@ -103,6 +127,43 @@ dependencies {
     implementation "maven.modrinth:terrablender:${terrablender_version}"
     implementation "maven.modrinth:lithostitched:${lithostitched_version}"
     implementation "maven.modrinth:apollib:${apollib_version}"
+
+    // 神秘（TECE / Thaumaturge）+ AE2 类型对应的 dev 组。名册与坐标取自同类型工程
+    // Thaumic-Energistics-CE 1.21.1 的 dev 客户端，遵循 docs/DEV_MOD_MATRIX.md 的条件安装规则。
+    // 上方已由 implementation 声明的 AE2 / GuideME / JEI / Jade / Curios / Thaumaturge / TECE
+    // 不再重复声明；AE2WTLib 本体已有 localRuntime，跳过 Modrinth 的同名构件。
+    // 全部只进 dev 运行期，不进成品 jar。
+
+    // AE2 条件组：JEI 侧桥接，机器配方与终端搜索同步的实测环境。
+    localRuntime "curse.maven:ae2-jei-integration-1074338:7727898"
+
+    // 标准基线（双端）与 Thaumaturge 生态验证组。
+    localRuntime 'curse.maven:ae2-pattern-disk-1698612:9384288'
+    localRuntime 'curse.maven:architectury-api-419699:8492726'
+    localRuntime 'curse.maven:ftb-library-404465:9350706'
+    localRuntime 'curse.maven:geckolib-388172:8893490'
+    localRuntime 'curse.maven:thaumaturge-tinkerer-port-of-thaumic-tinkerer-1774168:9722509'
+    localRuntime 'curse.maven:thaumic-bases-unofficial-293406:9582970'
+    localRuntime 'curse.maven:void-inspire-1811959:9714275'
+    localRuntime 'curse.maven:forsaken-magic-1802941:9721973'
+    localRuntime 'dev.latvian.mods:kubejs-neoforge:2101.7.2-build.381'
+    localRuntime 'dev.latvian.mods:rhino:2101.2.7-build.85'
+    localRuntime 'maven.modrinth:ae2-omni-cells:1.1.6-1.21.1-neoforge'
+    localRuntime 'maven.modrinth:cloth-config:15.0.140+neoforge'
+    localRuntime 'maven.modrinth:justenoughcharacters:iNnJuUnx'
+    localRuntime 'maven.modrinth:modernfix:5.27.27+mc1.21.1'
+    localRuntime 'maven.modrinth:polymorph:VEburL70'
+    localRuntime 'curse.maven:spark-361579:6225208'
+
+    // 客户端渲染、UI 与配置入口：clientLocalRuntime 只进 dev 客户端，不进专用服务端。
+    clientLocalRuntime 'maven.modrinth:sodium:mc1.21.1-0.6.13-neoforge'
+    clientLocalRuntime 'curse.maven:modern-ui-352491:8206075'
+    clientLocalRuntime 'maven.modrinth:itemzoomer:2.0.1-1.21.1'
+    clientLocalRuntime 'maven.modrinth:jade-addons-forge:6.1.2+neoforge'
+    clientLocalRuntime 'maven.modrinth:fusion-connected-textures:1.3.16-neoforge-mc1.21.1'
+    clientLocalRuntime 'maven.modrinth:mod-menu-neoforge-edition:1.0.2'
+    clientLocalRuntime 'maven.modrinth:mezzconfig:V6oWFnxW'
+    clientLocalRuntime 'maven.modrinth:mezzconfiggui:mc1.21.1-0.5.5'
 }
 
 var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
@@ -120,7 +181,8 @@ var generateModMetadata = tasks.register('generateModMetadata', ProcessResources
                              tece_version_range      : tece_version_range,
                              thaumaturge_version_range: thaumaturge_version_range,
                              ae2_version_range       : ae2_version_range,
-                             ae2wtlib_api_version    : ae2wtlib_api_version]
+                             ae2wtlib_api_version    : ae2wtlib_api_version,
+                             ae2wtlib_version_range  : ae2wtlib_version_range]
     inputs.properties replaceProperties
     expand replaceProperties
     from 'src/main/templates'
@@ -140,4 +202,13 @@ tasks.withType(Javadoc).configureEach {
 processResources {
     duplicatesStrategy = DuplicatesStrategy.INCLUDE
     exclude '**/.gitkeep'
+}
+
+tasks.named('jar', Jar) {
+    from(sourceSets.client.output)
+    exclude '**/.gitkeep'
+}
+
+tasks.named('sourcesJar', Jar) {
+    from(sourceSets.client.allSource)
 }

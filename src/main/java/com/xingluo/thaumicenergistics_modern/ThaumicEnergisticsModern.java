@@ -1,9 +1,14 @@
 package com.xingluo.thaumicenergistics_modern;
 
+import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.ArcaneEncodingAddon;
+import com.xingluo.thaumicenergistics_modern.addons.arcanecrafting.ArcaneCraftingAddon;
+import com.xingluo.thaumicenergistics_modern.integration.jei.ModernJeiPlugin;
+import com.xingluo.thaumicenergistics_modern.registry.ModernCreativeTab;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -15,7 +20,18 @@ public final class ThaumicEnergisticsModern {
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
     public ThaumicEnergisticsModern(IEventBus modEventBus, ModContainer container) {
+        ArcaneEncodingAddon.register(modEventBus);
+        ArcaneCraftingAddon.register(modEventBus);
+        ModernCreativeTab.register(modEventBus);
+        ModernJeiPlugin.init();
+        modEventBus.addListener(ThaumicEnergisticsModern::onClientSetup);
         LOGGER.info("{} initialized", MOD_ID);
+    }
+
+    /** 客户端屏幕注册走各 addon 的安全桥接，服务端不会触碰 client 源集的类。 */
+    private static void onClientSetup(FMLClientSetupEvent event) {
+        ArcaneEncodingAddon.registerClient();
+        ArcaneCraftingAddon.registerClient();
     }
 
     public static ResourceLocation id(String path) {
