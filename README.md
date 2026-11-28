@@ -38,3 +38,9 @@
 ## 文档地图
 
 参见 [AGENTS.md](AGENTS.md) 与 `docs/` 目录。
+
+## 许可证
+
+本仓以 [GNU Affero General Public License v3.0](LICENSE)（AGPL-3.0-only）发布。
+
+AGPL 与 GPL 的差别在于「通过网络提供服务」也算分发：若你把本模组或它的修改版作为网络服务对外提供，需要一并提供对应源码。
