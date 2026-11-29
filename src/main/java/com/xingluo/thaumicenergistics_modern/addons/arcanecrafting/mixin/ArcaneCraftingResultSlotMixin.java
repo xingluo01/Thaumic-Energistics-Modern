@@ -11,6 +11,7 @@ import com.xingluo.thaumicenergistics_modern.addons.arcanecrafting.ArcaneInputAc
 import com.xingluo.thaumicenergistics_modern.addons.arcanecrafting.ArcaneNetworkBridge;
 import com.xingluo.thaumicenergistics_modern.addons.arcanecrafting.ArcaneNetworkContext;
 import com.xingluo.thaumicenergistics_modern.mixin.MEStorageMenuAccessor;
+import java.util.Arrays;
 import java.util.List;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -41,6 +42,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class ArcaneCraftingResultSlotMixin {
 
     private static final int VANILLA_GRID = 3;
+
+    /**
+     * 1.21.1_dev 的输入类多了 {@code networkCrystals} 参数（9 参构造器），{@code buildInput}
+     * 已经把网络快照合并过一次。再走本类的补合并会让网络晶体算两遍，成本事件据此把
+     * 法杖份额搬成晶体需求，实际扣取却不够，表现为「预览有产物、点击报无匹配」。
+     * 上线版最多 8 参，仍由本类负责合并。
+     */
+    @Unique
+    private static final boolean MODERN_INPUT_HAS_NETWORK =
+            Arrays.stream(TerminalArcaneCraftingInput.class.getDeclaredConstructors())
+                    .anyMatch(constructor -> constructor.getParameterCount() >= 9);
 
     @Unique private @Nullable RecipeHolder<CraftingRecipe> modern$vanillaRecipe;
     @Unique private @Nullable CraftingInput modern$vanillaSnapshot;
@@ -77,6 +89,9 @@ public abstract class ArcaneCraftingResultSlotMixin {
     /** 成本事件把网络库存当可供清单；实际扣取仍由 store 负责，不会重复计费。 */
     @Inject(method = "buildInput", at = @At("RETURN"), cancellable = true, remap = false)
     private void modern$withNetworkCrystals(CallbackInfoReturnable<TerminalArcaneCraftingInput> cir) {
+        if (MODERN_INPUT_HAS_NETWORK) {
+            return;
+        }
         TerminalArcaneCraftingInput input = cir.getReturnValue();
         if (input == null) {
             return;
@@ -103,6 +118,7 @@ public abstract class ArcaneCraftingResultSlotMixin {
      */
     @Redirect(
             method = "vanillaOutput",
+            require = 0,
             at = @At(
                     value = "INVOKE",
                     target = "Lcom/beiwu/thaumicenergistics_ce/menu/slot/ArcaneCraftingResultSlot;"

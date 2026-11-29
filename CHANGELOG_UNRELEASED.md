@@ -20,6 +20,9 @@
 - 新增 `AE2WTLibMixinGate`：按类存在性决定是否应用 AE2WTLib 相关 mixin，缺依赖时整份配置跳过而非崩溃。
 
 ### Changed
+- 前置基线升级到 `thaumicenergistics_ce` 2.7.6.3（CurseForge file `9881810`），版本区间改为 `[2.7.6.3,)`。
+- 2.7.6.3 已把奥术终端的源质访问默认设为开启，本仓不再强制覆写 `arcaneEssentiaAccess`，玩家主动关闭的设置会生效。
+- Thaumaturge 的版本需求下调到 `>= 1.1.0`（TECE 2.7.6.1 本身按该版本测试）；默认构建坐标仍用 1.1.1，区间的下限只放宽兼容性。
 - **指南并入「神秘能源」那本书**：删除本仓独立的 `guideme_guides/guide.json` 与 `guides/thaumicenergistics_modern/` 目录，三个页面（奥术编码 / 奥术合成 / 自动化，四语）改放到 `assets/thaumicenergistics_ce/guides/thaumicenergistics_ce/guide/` 覆盖上游同名页，`navigation.parent` 指向上游目录页。不再出现两本同名书。
 - **新增研究页「神秘能源学：新篇」**（`thaumaturge/research_category/thaumicenergistics_modern.json`），两个研究迁入并改名：`论现代化`（前置 `base_energistics`，解锁 ME 奥术编码终端）与 `无线奥术编码`（前置 `论现代化`，解锁无线奥术编码终端），论点文案重写。
 - 奥术样板显示名改为「奥术合成样板」（覆盖 `item.thaumicenergistics_ce.arcane_pattern` 的中英文本）。
@@ -41,6 +44,7 @@
 - 拆分 mixin 配置：通用、奥术合成终端、奥术合成终端（AE2WTLib）各一份，`package` 与类实际所在包对齐。
 
 ### Fixed
+- 奥术合成终端的晶体槽只按物品识别：部件容器只检查物品 ID，两种无线宿主甚至没有过滤器；AE2 的物品转移走容器 `isItemValid` 而不走 `CrystalSlot.mayPlace`，于是「通用晶体」（无要素组件）或别的要素的晶体能塞进任意槽位。之后 `hasCrystals` 找不到配方需要的要素，合成会被判成材料不足或变化，表现就是预览槽有产物、点击却报「无匹配」。现在三种宿主的晶体槽都按槽位绑定的元质校验插入，并避免与 TECE `1.21.1_dev` 内置的网络晶体合并重复计算。
 - 切到标准模式后空白样板槽显示为空、必须点一下才出现：切模式会改槽位显隐，而 `AppEngSlot.getItem()` 对禁用槽返回空栈，增量同步据此记下「已发送空」，之后再启用时若值一致就不再补发。现在模式变更时整份容器内容重发一次（`ClientboundContainerSetContentPacket`），不依赖增量同步的历史值。
 - 切换模式后物品列表闪一帧：重建界面会新建一个空的 `Repo`。现在重建时把旧列表条目交接给新界面，在它的 `init()` 末尾灌回，随后再向服务端请求一次全量保证一致。
 - 两个编码开关（允许替代品 / 允许流体替代）关界面就回默认：现与编码模式一样存宿主上（部件 NBT `substitution` / `fluidSubstitution`，无线版组件 `SUBSTITUTION` / `FLUID_SUBSTITUTION`），缺省 `true`，老存档无此键也按 `true` 处理。

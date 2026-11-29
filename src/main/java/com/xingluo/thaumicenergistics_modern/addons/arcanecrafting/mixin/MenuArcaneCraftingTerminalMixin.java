@@ -49,6 +49,7 @@ public abstract class MenuArcaneCraftingTerminalMixin {
 
     @Inject(
             method = "togglePaymentSource",
+            require = 0,
             at = @At(
                     value = "INVOKE",
                     target = "Lcom/beiwu/thaumicenergistics_ce/menu/slot/ArcaneCraftingResultSlot;refresh()V",

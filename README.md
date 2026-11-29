@@ -5,7 +5,7 @@
 - **Mod ID**：`thaumicenergistics_modern`
 - **包名**：`com.xingluo.thaumicenergistics_modern`
 - **版本基线**：Minecraft `1.21.1` / NeoForge `21.1.265`（最低运行区间 `[21.1.248, 21.2.0)`） / Java `21`
-- **必选前置**：`thaumicenergistics_ce`（`>= 2.7.6.1`）、`ae2`（`>= 19.2`）、`thaumaturge`（`>= 1.1.1`）
+- **必选前置**：`thaumicenergistics_ce`（`>= 2.7.6.3`）、`ae2`（`>= 19.2`）、`thaumaturge`（`>= 1.1.0`）
 - **可选集成**：`ae2wtlib`（`ae2wtlib_api >= 19.5.1`）、`jei`、`guideme`、`curios`
 
 ## 职责边界
