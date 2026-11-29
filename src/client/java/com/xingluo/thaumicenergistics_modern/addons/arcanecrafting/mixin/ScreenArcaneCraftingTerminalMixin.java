@@ -4,14 +4,23 @@ import appeng.client.Point;
 import appeng.client.gui.style.WidgetStyle;
 import appeng.core.AEConfig;
 import com.beiwu.thaumicenergistics_ce.client.gui.ScreenArcaneCraftingTerminal;
+import com.beiwu.thaumicenergistics_ce.menu.MenuArcaneCraftingTerminal;
+import com.beiwu.thaumicenergistics_ce.menu.slot.CrystalSlot;
+import com.beiwu.thaumicenergistics_ce.network.ArcaneCraftCostPayload;
 import com.beiwu.thaumicenergistics_ce.recipe.arcane.ThEArcanePattern;
+import com.leclowndu93150.thaumaturge.api.aspect.Aspects;
+import com.leclowndu93150.thaumaturge.api.client.AspectRendering;
 import com.leclowndu93150.thaumaturge.client.screen.TTTooltips;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -28,6 +37,16 @@ public abstract class ScreenArcaneCraftingTerminalMixin {
 
     private static final String LEGACY_BUTTON = "ArcaneGridReturnButton";
 
+    @Shadow private List<ArcaneCraftCostPayload.AspectCost> costs;
+
+    @Shadow private List<ArcaneCraftCostPayload.CrystalCost> crystals;
+
+    /** 当前打开的终端；{@code acceptCost} 是静态入口，靠它拿到写字段的实例。 */
+    @Shadow private static ScreenArcaneCraftingTerminal open;
+
+    /** 法杖 vis 消耗，按要素画到对应水晶槽上；不包含晶体消耗。 */
+    @Unique private List<ArcaneCraftCostPayload.AspectCost> modern$slotVis = List.of();
+
     /** 关窗清网格：沿用 AE2 同名客户端选项。 */
     @Inject(method = "removed", at = @At("HEAD"))
     private void modern$clearGridOnClose(CallbackInfo ci) {
@@ -37,16 +56,10 @@ public abstract class ScreenArcaneCraftingTerminalMixin {
     }
 
     /**
-     * 把上游两个清网格按钮搬到新样式的坐标。children 里的顺序固定：
-     * 第一个退回网络、第二个退回玩家背包，与样式的 clearCraftingGrid / clearToPlayerInv 对应。
-     */
-
-    /**
      * 副标题固定显示「奥术合成」。
      *
-     * <p>上游 2.7.6.1 在 {@code init()} 里把 {@code crafting_grid_title} 顶成了终端自己的名字，
-     * 于是面板版显示「ME奥术合成终端」、无线版显示「无线奥术合成终端」，比其它终端长一截，
-     * 还会把字号缩小。开发分支已删掉这行，本仓跑发布版，故在这里改回样式文档里的固定文案。</p>
+     * <p>上游在 {@code init()} 里用终端物品名覆写 {@code crafting_grid_title}，面板版与无线版
+     * 名称都更长，会把字号缩小。这里在 init 末尾改回固定文案并还原缩放。</p>
      */
     @Inject(method = "init", at = @At("TAIL"))
     private void modern$fixCraftingSubtitle(CallbackInfo ci) {
@@ -56,11 +69,12 @@ public abstract class ScreenArcaneCraftingTerminalMixin {
                 net.minecraft.network.chat.Component.translatable("gui.thaumicenergistics_modern.arcane_crafting"));
         var subtitle = screen.getStyle().getText().get("crafting_grid_title");
         if (subtitle != null) {
-            // 上游按长名字算过缩放，改短文案后要还原成原大。
+            // 上游按终端名算过缩放，换成固定文案后要还原成原大。
             subtitle.setScale(1.0F);
         }
     }
 
+    /** 把上游两个清网格按钮搬到样式坐标；children 顺序固定：首个退回网络，第二个退回背包。 */
     @Inject(method = "init", at = @At("TAIL"))
     private void modern$repositionReturnButtons(CallbackInfo ci) {
         var screen = (ScreenArcaneCraftingTerminal) (Object) this;
@@ -85,9 +99,9 @@ public abstract class ScreenArcaneCraftingTerminalMixin {
     }
 
     /**
-     * vis 两行文字的缩放：发布版把上限写死成 0.55 / 0.6，9px 高的条带里显得偏小。
-     * 这里接管绘制，把「即将消耗」与「可用」两行提到动态最大 0.8（装不下仍按宽度往下缩），
-     * 其余行（灵气不足那行）保持发布版原来的比例。
+     * vis 两行的缩放：上游 {@code drawAuraText} 把上限写死成 0.55 / 0.6，9px 高的条带里偏小。
+     * 这里接管 {@code visRequired} 与 {@code visAvailable} 的绘制，动态上限提到 0.8，装不下仍
+     * 按条带宽度往下缩；其余行（灵气不足）保持上游比例。
      */
     @Inject(method = "drawAuraText", at = @At("HEAD"), cancellable = true)
     private void modern$drawAuraText(
@@ -117,10 +131,10 @@ public abstract class ScreenArcaneCraftingTerminalMixin {
     }
 
     /**
-     * 补回 dev 分支里 vis 两行的悬停提示：发布版只保留费用图标 tooltip，
-     * 样式里的 visRequired / visAvailable 因此没有说明。文案取自 Thaumaturge 的 TTTooltips。
-     * <p>数字本身由发布版 {@code drawFG} 自己画（它取的就是 {@code visRequired} 这一格），
-     * 这里只管悬停，不重复绘制。</p>
+     * vis 两行的悬停提示：上游只给费用图标发 tooltip，{@code visRequired} / {@code visAvailable}
+     * 没有说明，文案取自 Thaumaturge 的 TTTooltips。
+     *
+     * <p>数字由上游 {@code drawFG} 绘制（取的就是 {@code visRequired} 那一格），这里只管悬停。</p>
      */
     @Inject(method = "render", at = @At("TAIL"))
     private void modern$renderVisTooltips(
@@ -129,12 +143,11 @@ public abstract class ScreenArcaneCraftingTerminalMixin {
         var menu = screen.getMenu();
         List<Component> tooltip = null;
         if (modern$hovering("visRequired", mouseX, mouseY)) {
-            // 没有配方时这一行是空的（发布版按同一条件决定画不画数字），提示也一起消失，
-            // 否则会出现「有说明、没数字」的空行。
+            // 无配方时该行不画数字，提示也一并隐藏，避免出现「有说明、没数字」的空行。
             if (menu.requiredAuraVis <= 0) {
                 return;
             }
-            // 未聚焦时 dev 分支多给一条「加价 n%」；只调 workbenchVisCost() 会少这一行。
+            // 未聚焦时多一行「加价 n%」；只调 workbenchVisCost() 会漏掉这一行。
             tooltip = menu.auraDiscountPercent > 0
                     ? TTTooltips.workbenchVisCostDiscounted(menu.auraDiscountPercent)
                     : TTTooltips.workbenchVisCostUnfocused(
@@ -163,5 +176,98 @@ public abstract class ScreenArcaneCraftingTerminalMixin {
         int x = mouseX - geometry.modern$leftPos() - at.getX();
         int y = mouseY - geometry.modern$topPos() - at.getY();
         return x >= 0 && x < strip.getWidth() && y >= 0 && y < strip.getHeight();
+    }
+
+    /**
+     * 费用预览搬家：成品槽下方的费用条整条取消，法杖 vis 改画到对应要素的水晶槽上。
+     * 晶体消耗不再显示（水晶只能由 JEI 转移写入，数量不需要玩家自己算）。
+     *
+     * <p>注入必须落在这个静态入口上：{@code acceptArcaneCraftCost} 只是接口转发，
+     * {@code costs} / {@code crystals} 的赋值全在 {@code acceptCost} 里。</p>
+     */
+    @Inject(method = "acceptCost", at = @At("TAIL"))
+    private static void modern$moveCostPreview(ArcaneCraftCostPayload payload, CallbackInfo ci) {
+        if (open == null) {
+            return;
+        }
+        ((ScreenArcaneCraftingTerminalMixin) (Object) open).modern$applySlotVis(payload.aspects());
+    }
+
+    /** 换引用而不是 clear()：上游赋给这两个字段的可能是不可变列表。 */
+    @Unique
+    private void modern$applySlotVis(List<ArcaneCraftCostPayload.AspectCost> aspects) {
+        modern$slotVis = List.copyOf(aspects);
+        costs = List.of();
+        crystals = List.of();
+    }
+
+    /** 水晶槽上的 vis 预览：要素图标缩到槽内，右下角叠消耗的 vis 数。 */
+    @Inject(method = "render", at = @At("TAIL"))
+    private void modern$drawCrystalVis(
+            GuiGraphics graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
+        if (modern$slotVis.isEmpty()) {
+            return;
+        }
+        var level = Minecraft.getInstance().level;
+        if (level == null) {
+            return;
+        }
+        var menu = ((ScreenArcaneCraftingTerminal) (Object) this).getMenu();
+        var geometry = (ContainerScreenFieldsAccessor) this;
+        var font = Minecraft.getInstance().font;
+        List<net.minecraft.world.inventory.Slot> slots =
+                new ArrayList<>(menu.getSlots(MenuArcaneCraftingTerminal.CRYSTALS_LEFT));
+        slots.addAll(menu.getSlots(MenuArcaneCraftingTerminal.CRYSTALS_RIGHT));
+        for (var slot : slots) {
+            if (!(slot instanceof CrystalSlot crystal)) {
+                continue;
+            }
+            var key = crystal.requiredAspect();
+            var cost = modern$costFor(key.location());
+            if (cost == null) {
+                continue;
+            }
+            var aspect = Aspects.resolve(level, key);
+            if (aspect == null) {
+                continue;
+            }
+            int slotX = geometry.modern$leftPos() + slot.x;
+            int slotY = geometry.modern$topPos() + slot.y;
+            // scale 是倍数，1.0 即 16px，正好铺满槽位。
+            AspectRendering.renderGui(graphics, font, slotX, slotY, aspect, 1.0F);
+            String text = modern$visText(cost.centivis());
+            float textScale = 0.55F;
+            int textWidth = Math.round(font.width(text) * textScale);
+            int textHeight = Math.round(font.lineHeight * textScale);
+            // 堆叠数已由 SlotDecorationsMixin 关掉，右下角只留给 vis 读数。
+            int boxX = slotX + 16 - textWidth - 1;
+            int boxY = slotY + 16 - textHeight - 1;
+            graphics.pose().pushPose();
+            graphics.pose().translate(boxX, boxY, 300.0F);
+            graphics.pose().scale(textScale, textScale, 1.0F);
+            graphics.drawString(font, text, 0, 0, 0xFFFFC04A, true);
+            graphics.pose().popPose();
+        }
+    }
+
+
+    @Unique
+    private ArcaneCraftCostPayload.AspectCost modern$costFor(
+            net.minecraft.resources.ResourceLocation aspect) {
+        for (var cost : modern$slotVis) {
+            if (cost.aspect().equals(aspect)) {
+                return cost;
+            }
+        }
+        return null;
+    }
+
+    /** centivis 到 vis 的显示：整 vis 不带小数，否则保留两位。 */
+    @Unique
+    private static String modern$visText(int centivis) {
+        if (centivis % 100 == 0) {
+            return Integer.toString(centivis / 100);
+        }
+        return String.format(Locale.ROOT, "%.2f", centivis / 100.0D);
     }
 }

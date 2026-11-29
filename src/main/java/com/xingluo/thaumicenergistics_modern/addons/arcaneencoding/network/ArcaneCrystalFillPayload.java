@@ -31,11 +31,10 @@ public record ArcaneCrystalFillPayload(int containerId) implements CustomPacketP
 
     /**
      * 协议包保留在本模块命名空间，供 JEI 一侧按同一个 id 发包。
-     * TECE 2.7.6 发布 jar 的奥术合成终端菜单没有
-     * {@code fillCrystalsFromNetwork()}（那是 1.21.1_dev 分支新增的），
-     * 且晶体容器是它的私有状态，附加模块无法安全补货，因此这里只校验菜单类型，不改动内容。
+     * 上游菜单没有 {@code fillCrystalsFromNetwork()}，晶体容器是它的私有状态，附件无法
+     * 安全补货，因此这里只校验菜单类型，不改动内容。
      */
     public void handle(Player player) {
-        // 仅保留协议占位：发布版 TECE 没有可调用的补货入口，附件不接管它的私有晶体槽。
+        // 协议占位：上游没有可调用的补货入口，本模块不接管其私有晶体槽。
     }
 }

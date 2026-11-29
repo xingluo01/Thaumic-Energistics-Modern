@@ -1,19 +1,15 @@
 package com.xingluo.thaumicenergistics_modern.addons.arcanecrafting;
 
 import appeng.api.inventories.InternalInventory;
-import com.beiwu.thaumicenergistics_ce.menu.MenuArcaneCraftingTerminal;
-import com.beiwu.thaumicenergistics_ce.recipe.arcane.EssentiaCrystals;
-import com.leclowndu93150.thaumaturge.api.aspect.IAspect;
-import net.minecraft.core.Holder;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 六个晶体槽的插入闸门：槽位绑死的元质必须与晶体携带的要素一致。
+ * 六个晶体槽的容器层闸门：一律拒收插入。
  *
- * <p>TECE 的部件容器只按物品判断（{@code EssentiaCrystals.isCrystal}），无线宿主那两套甚至
- * 没有过滤器。AE2 的物品转移走的是容器 {@code isItemValid}，不走 {@code CrystalSlot.mayPlace}，
- * 因此「通用晶体」（无要素组件）或别的要素能塞进任意槽位，之后 {@code hasCrystals} 找不到
- * 需要的要素，合成就会被判成材料变化。这里把同一条规则补到容器层。</p>
+ * <p>水晶只能由 JEI 配方转移写入（{@code MenuArcaneCraftingTerminal.fillRecipeCrystals}
+ * 直接 {@code setItemDirect}），玩家点击、Shift-click、漏斗与 AE2 网络导入都不应进入。
+ * 槽位层面的 {@code mayPlace} 由 {@code CrystalSlotMixin} 拒绝；这里是给绕过槽位、
+ * 直接对容器 {@code insert} 的转移路径兜底。</p>
  */
 public final class AspectFilteredCrystalInventory implements InternalInventory {
 
@@ -25,8 +21,7 @@ public final class AspectFilteredCrystalInventory implements InternalInventory {
 
     @Override
     public boolean isItemValid(int slot, ItemStack stack) {
-        Holder<IAspect> aspect = EssentiaCrystals.aspectOf(stack);
-        return aspect != null && aspect.is(MenuArcaneCraftingTerminal.aspectOf(slot));
+        return false;
     }
 
     @Override

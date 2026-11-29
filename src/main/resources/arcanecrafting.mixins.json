@@ -5,6 +5,7 @@
   "mixins": [
     "ArcaneCraftingResultSlotMixin",
     "AssemblerCraftRunnerMixin",
+    "CrystalSlotMixin",
     "MenuArcaneCraftingTerminalMixin",
     "PartArcaneCraftingTerminalMixin",
     "PartArcaneCraftingTerminalModelAccessor",
@@ -13,6 +14,7 @@
     "WirelessArcaneCraftingTerminalMenuHostMixin"
   ],
   "client": [
+    "AbstractContainerScreenMixin",
     "ScreenArcaneCraftingTerminalMixin",
     "ContainerScreenFieldsAccessor",
     "AEBaseScreenInvoker"

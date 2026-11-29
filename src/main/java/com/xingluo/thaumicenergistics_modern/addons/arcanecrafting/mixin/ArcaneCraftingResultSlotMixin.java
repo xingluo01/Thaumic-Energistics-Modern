@@ -7,9 +7,12 @@ import com.beiwu.thaumicenergistics_ce.menu.MenuArcaneCraftingTerminal;
 import com.beiwu.thaumicenergistics_ce.menu.slot.ArcaneCraftingResultSlot;
 import com.beiwu.thaumicenergistics_ce.recipe.arcane.TerminalArcaneCraftingInput;
 import com.leclowndu93150.thaumaturge.api.aspect.AspectList;
+import com.leclowndu93150.thaumaturge.api.recipe.ArcaneCraftingTransaction;
+import com.leclowndu93150.thaumaturge.api.recipe.ArcaneWorkbenchContext;
 import com.xingluo.thaumicenergistics_modern.addons.arcanecrafting.ArcaneInputAccess;
 import com.xingluo.thaumicenergistics_modern.addons.arcanecrafting.ArcaneNetworkBridge;
 import com.xingluo.thaumicenergistics_modern.addons.arcanecrafting.ArcaneNetworkContext;
+import com.xingluo.thaumicenergistics_modern.addons.arcanecrafting.ModernArcaneCraftAccess;
 import com.xingluo.thaumicenergistics_modern.mixin.MEStorageMenuAccessor;
 import java.util.Arrays;
 import java.util.List;
@@ -22,6 +25,7 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.gen.Accessor;
 import org.spongepowered.asm.mixin.injection.At;
@@ -39,9 +43,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * 并没有缓存 storage / energy / action，只能经菜单往下取。</p>
  */
 @Mixin(value = ArcaneCraftingResultSlot.class, remap = false)
-public abstract class ArcaneCraftingResultSlotMixin {
-
-    private static final int VANILLA_GRID = 3;
+public abstract class ArcaneCraftingResultSlotMixin implements ModernArcaneCraftAccess {
 
     /**
      * 1.21.1_dev 的输入类多了 {@code networkCrystals} 参数（9 参构造器），{@code buildInput}
@@ -56,12 +58,24 @@ public abstract class ArcaneCraftingResultSlotMixin {
 
     @Unique private @Nullable RecipeHolder<CraftingRecipe> modern$vanillaRecipe;
     @Unique private @Nullable CraftingInput modern$vanillaSnapshot;
+    @Unique private int modern$vanillaWidth;
+    @Unique private int modern$vanillaHeight;
 
     @Accessor("ownerMenu")
     abstract MenuArcaneCraftingTerminal modern$ownerMenu();
 
     @Accessor("serverPlayer")
     abstract ServerPlayer modern$serverPlayer();
+
+    @Shadow
+    private TerminalArcaneCraftingInput buildInput() {
+        throw new AssertionError("mixin shadow");
+    }
+
+    @Shadow
+    private ArcaneWorkbenchContext workbenchContext() {
+        throw new AssertionError("mixin shadow");
+    }
 
     @Unique private MEStorage modern$storage() {
         return ((MEStorageMenuAccessor) modern$ownerMenu()).modern$storage();
@@ -75,6 +89,24 @@ public abstract class ArcaneCraftingResultSlotMixin {
         return modern$ownerMenu().getActionSource();
     }
 
+    /**
+     * 当前网格匹配到的配方 id，供切换支付模式后重新同步水晶使用。
+     * 返回 null 表示网格为空或没有匹配配方。
+     */
+    @Override
+    public @Nullable String modern$currentRecipeId() {
+        TerminalArcaneCraftingInput input = buildInput();
+        if (input == null || input.isEmpty()) {
+            return null;
+        }
+        var inspection = ArcaneCraftingTransaction.inspect(
+                workbenchContext(), modern$serverPlayer(), input);
+        if (inspection == null || !inspection.successful()) {
+            return null;
+        }
+        return inspection.recipeId().location().toString();
+    }
+
     /** doClick 的每个返回点都配对出栈，避免 ThreadLocal 跨 tick 泄漏。 */
     @Inject(method = "doClick", at = @At("HEAD"), remap = false)
     private void modern$pushNetwork(CallbackInfo ci) {
@@ -84,6 +116,44 @@ public abstract class ArcaneCraftingResultSlotMixin {
     @Inject(method = "doClick", at = @At("RETURN"), remap = false)
     private void modern$popNetwork(CallbackInfo ci) {
         ArcaneNetworkContext.pop();
+    }
+
+    /**
+     * JEI 转移的目标量剔除「法杖已覆盖」的要素：法杖优先且魔力足够时，这些槽位不需要水晶，
+     * 需求量按 0 传出，填充与退回两边都据此处理。
+     */
+    @Inject(method = "crystalsForTransfer", at = @At("RETURN"), cancellable = true, remap = false)
+    private void modern$dropWandCoveredCrystals(String recipeId, CallbackInfoReturnable<AspectList> cir) {
+        AspectList required = cir.getReturnValue();
+        MenuArcaneCraftingTerminal menu = modern$ownerMenu();
+        if (required == null || required.isEmpty() || menu == null || menu.crystalFirst) {
+            return;
+        }
+        TerminalArcaneCraftingInput input = buildInput();
+        if (input == null || input.isEmpty()) {
+            return;
+        }
+        var preview = ArcaneCraftingTransaction.preview(workbenchContext(), modern$serverPlayer(), input);
+        if (preview == null || !preview.successful()) {
+            return;
+        }
+        var cost = preview.cost();
+        if (cost == null || !cost.paidFromWand() || cost.wandCentivis().isEmpty()) {
+            return;
+        }
+        AspectList trimmed = AspectList.EMPTY;
+        boolean changed = false;
+        for (var entry : required.entries()) {
+            var key = entry.aspect().unwrapKey().orElse(null);
+            if (key != null && cost.wandCentivis().containsKey(key)) {
+                changed = true;
+                continue;
+            }
+            trimmed = trimmed.add(entry.aspect(), entry.amount());
+        }
+        if (changed) {
+            cir.setReturnValue(trimmed);
+        }
     }
 
     /** 成本事件把网络库存当可供清单；实际扣取仍由 store 负责，不会重复计费。 */
@@ -108,8 +178,13 @@ public abstract class ArcaneCraftingResultSlotMixin {
     }
 
     /**
-     * 原版回落只在 NO_RECIPE 时发生；这里缓存的是「点下去那一刻」的 3x3 快照。
+     * 原版回落只在 NO_RECIPE 时发生；这里缓存的是「点下去那一刻」的网格快照。
      * CraftingInput.of 不复制列表，直接缓存活网格会在扣料后失配，所以先逐格 copy。
+     *
+     * <p>宽高必须取 {@code live} 自己的：上游 {@code vanillaOutput} 用 {@code CraftingInput.of(3,3,...)}
+     * 构造后，{@code ofPositioned} 会按非空物品的包围盒裁掉空行空列，传到这里的最多是 3x3，
+     * 常见 3x2 / 2x3 / 1x1。写成常量 3x3 时 {@code of(3,3,6 个元素)} 会在 {@code items.get(6)} 越界，
+     * 异常经 {@code broadcastChanges} 冒到容器点击处理，整个点击包被丢弃（连背包槽都点不动）。</p>
      *
      * <p>查表直接走 {@code RecipeManager}：父类 {@code CraftingTermSlot#findRecipe} 是
      * {@code protected} 且声明在超类上，{@code @Shadow} 与 {@code @Invoker} 都可能取不到；
@@ -127,24 +202,30 @@ public abstract class ArcaneCraftingResultSlotMixin {
                     remap = true))
     private @Nullable RecipeHolder<CraftingRecipe> modern$cachedVanillaRecipe(
             ArcaneCraftingResultSlot slot, CraftingInput live, Level level) {
+        int width = live.width();
+        int height = live.height();
+        List<ItemStack> cells = live.items();
+        // 空网格走 CraftingInput.EMPTY（宽高 0、列表空）；尺寸与元素数不符时同样不能重建。
+        if (width <= 0 || height <= 0 || cells.isEmpty() || width * height != cells.size()) {
+            modern$vanillaRecipe = null;
+            modern$vanillaSnapshot = null;
+            return null;
+        }
         if (modern$vanillaRecipe != null
                 && modern$vanillaSnapshot != null
+                && width == modern$vanillaWidth
+                && height == modern$vanillaHeight
                 && modern$sameCells(modern$vanillaSnapshot, live)) {
             return modern$vanillaRecipe;
         }
-        // CraftingInput.of 要求 width*height 个元素；全空网格会走 CraftingInput.EMPTY，
-        // 其 items() 为空列表。把它再喂回 of(3,3,...) 会在 ofPositioned 里越界。
-        if (live.items().isEmpty()) {
-            modern$vanillaRecipe = null;
-            modern$vanillaSnapshot = CraftingInput.EMPTY;
-            return null;
-        }
-        List<ItemStack> snapshot = live.items().stream().map(ItemStack::copy).toList();
-        CraftingInput frozen = CraftingInput.of(VANILLA_GRID, VANILLA_GRID, snapshot);
+        List<ItemStack> snapshot = cells.stream().map(ItemStack::copy).toList();
+        CraftingInput frozen = CraftingInput.of(width, height, snapshot);
         modern$vanillaRecipe = level.getRecipeManager()
                 .getRecipeFor(RecipeType.CRAFTING, frozen, level)
                 .orElse(null);
         modern$vanillaSnapshot = frozen;
+        modern$vanillaWidth = width;
+        modern$vanillaHeight = height;
         return modern$vanillaRecipe;
     }
 

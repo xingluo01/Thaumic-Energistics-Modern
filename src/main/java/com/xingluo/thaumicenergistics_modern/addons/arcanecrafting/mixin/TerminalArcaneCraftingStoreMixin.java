@@ -92,7 +92,8 @@ public abstract class TerminalArcaneCraftingStoreMixin {
                     shift = At.Shift.BEFORE,
                     remap = false),
             remap = false)
-    private void modern$topUp(Consumption consumption, TransactionContext transaction, CallbackInfo ci) {
+    private void modern$topUp(
+            Consumption consumption, TransactionContext transaction, CallbackInfoReturnable<Boolean> cir) {
         if (modern$storage == null || modern$action == null || !ArcaneNetworkBridge.energized(modern$energy)) {
             return;
         }
