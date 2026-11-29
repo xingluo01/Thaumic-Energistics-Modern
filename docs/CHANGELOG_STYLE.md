@@ -18,6 +18,12 @@
 - 不贴 commit message，不写"优化若干问题"这类无信息条目。
 - 中文书写，代码标识符与坐标保留原文。
 
+提交前核对字节数（超过 135 的直接拒收）：
+
+```bash
+grep '^- ' CHANGELOG_UNRELEASED.md | while IFS= read -r l; do n=$(printf %s "$l" | wc -c); [ "$n" -gt 135 ] && printf '%s %s\n' "$n" "$l"; done
+```
+
 ## 发版搬运
 
 1. 将 `## Unreleased` 改成 `## [版本号] - YYYY-MM-DD`，版本号按 SemVer。
