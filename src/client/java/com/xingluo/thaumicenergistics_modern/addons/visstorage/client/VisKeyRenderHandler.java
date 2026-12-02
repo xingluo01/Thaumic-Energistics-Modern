@@ -16,7 +16,7 @@ import net.minecraft.world.level.Level;
 /** 用 Thaumaturge 的 Auram（灵气）要素图标画 Vis 条目。 */
 public final class VisKeyRenderHandler implements AEKeyRenderHandler<VisKey> {
 
-    private static final Component NAME = Component.translatable("ae2.keytype.thaumicenergistics_modern.vis");
+    private static final Component NAME = VisKey.DISPLAY_NAME;
 
     @Override
     public void drawInGui(Minecraft minecraft, GuiGraphics graphics, int x, int y, VisKey key) {

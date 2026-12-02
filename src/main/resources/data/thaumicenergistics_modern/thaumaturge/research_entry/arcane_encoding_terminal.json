@@ -2,7 +2,8 @@
   "category": "thaumicenergistics_modern:thaumicenergistics_modern",
   "name": "tc.research_name.ARCANEENCODINGTERMINAL",
   "parents": [
-    "thaumicenergistics_ce:base_energistics"
+    "thaumicenergistics_ce:base_energistics",
+    "~thaumaturge:base_auromancy"
   ],
   "column": 1,
   "row": 1,
@@ -40,6 +41,13 @@
       "text": "tc.research_text.ARCANEENCODINGTERMINAL.stage.2",
       "recipes": [
         "thaumicenergistics_modern:arcane_encoding_terminal"
+      ],
+      "knowledge": [
+        {
+          "type": "observation",
+          "category": "thaumicenergistics_modern:thaumicenergistics_modern",
+          "amount": 1
+        }
       ]
     }
   ],

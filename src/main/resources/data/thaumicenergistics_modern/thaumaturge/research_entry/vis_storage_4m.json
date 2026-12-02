@@ -1,0 +1,78 @@
+{
+  "category": "thaumicenergistics_modern:thaumicenergistics_modern",
+  "name": "tc.research_name.VISSTORAGE4M",
+  "parents": [
+    "thaumicenergistics_modern:vis_storage_1m"
+  ],
+  "column": 5,
+  "row": 4,
+  "meta": [
+    "round"
+  ],
+  "icons": [
+    "thaumicenergistics_modern:vis_storage_component_4m",
+    "thaumicenergistics_modern:vis_storage_cell_4m"
+  ],
+  "stages": [
+    {
+      "text": "tc.research_text.VISSTORAGE4M.stage.1",
+      "required_knowledge": [
+        {
+          "type": "theory",
+          "category": "thaumicenergistics_modern:thaumicenergistics_modern",
+          "amount": 1
+        },
+        {
+          "type": "observation",
+          "category": "thaumicenergistics_modern:thaumicenergistics_modern",
+          "amount": 2
+        }
+      ],
+      "obtain": [
+        {
+          "items": [
+            "thaumicenergistics_ce:mystic_processor"
+          ],
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "text": "tc.research_text.VISSTORAGE4M.stage.2",
+      "recipes": [
+        "thaumicenergistics_modern:vis_storage_component_4m",
+        "thaumicenergistics_modern:vis_storage_cell_4m"
+      ],
+      "knowledge": [
+        {
+          "type": "observation",
+          "category": "thaumicenergistics_modern:thaumicenergistics_modern",
+          "amount": 1
+        }
+      ]
+    }
+  ],
+  "note_aspects": [
+    {
+      "aspect": "thaumaturge:vacuos",
+      "amount": 4
+    },
+    {
+      "aspect": "thaumaturge:aer",
+      "amount": 1
+    },
+    {
+      "aspect": "thaumaturge:vitreus",
+      "amount": 1
+    },
+    {
+      "aspect": "thaumaturge:praecantatio",
+      "amount": 1
+    },
+    {
+      "aspect": "thaumaturge:permutatio",
+      "amount": 1
+    }
+  ],
+  "complexity": 3
+}

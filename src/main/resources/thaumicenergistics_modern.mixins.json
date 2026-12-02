@@ -5,7 +5,10 @@
   "mixins": [
     "AbstractLevelEmitterPartMixin",
     "MEStorageMenuAccessor",
-    "MenuEssentiaTerminalBaseMixin"
+    "MenuEssentiaTerminalBaseMixin",
+    "OccultMonitorAutoInfusionMixin",
+    "OccultMonitorBlockMixin",
+    "EssentiaKeyDisplayNameMixin"
   ],
   "client": [
     "RepoAccessor",

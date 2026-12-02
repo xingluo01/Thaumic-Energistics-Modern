@@ -1,0 +1,226 @@
+{
+  "$schema": "schema.json",
+  "includes": [
+    "common/common.json",
+    "common/player_inventory.json",
+    "common/toolbox.json"
+  ],
+  "background": {
+    "texture": "thaumicenergistics_modern:textures/gui/molecular_assembler.png",
+    "srcRect": [
+      0,
+      0,
+      176,
+      199
+    ]
+  },
+  "slots": {
+    "thaumicenergistics_modern:extended_assembler_primal_left_0": {
+      "left": 8,
+      "top": 31,
+      "grid": "VERTICAL"
+    },
+    "thaumicenergistics_modern:extended_assembler_grid_0": {
+      "left": 26,
+      "top": 31,
+      "grid": "BREAK_AFTER_3COLS"
+    },
+    "thaumicenergistics_modern:extended_assembler_primal_right_0": {
+      "left": 80,
+      "top": 31,
+      "grid": "VERTICAL"
+    },
+    "thaumicenergistics_modern:extended_assembler_pattern_0": {
+      "left": 126,
+      "top": 16
+    },
+    "thaumicenergistics_modern:extended_assembler_primal_left_1": {
+      "left": 8,
+      "top": 31,
+      "grid": "VERTICAL"
+    },
+    "thaumicenergistics_modern:extended_assembler_grid_1": {
+      "left": 26,
+      "top": 31,
+      "grid": "BREAK_AFTER_3COLS"
+    },
+    "thaumicenergistics_modern:extended_assembler_primal_right_1": {
+      "left": 80,
+      "top": 31,
+      "grid": "VERTICAL"
+    },
+    "thaumicenergistics_modern:extended_assembler_pattern_1": {
+      "left": 126,
+      "top": 16
+    },
+    "thaumicenergistics_modern:extended_assembler_primal_left_2": {
+      "left": 8,
+      "top": 31,
+      "grid": "VERTICAL"
+    },
+    "thaumicenergistics_modern:extended_assembler_grid_2": {
+      "left": 26,
+      "top": 31,
+      "grid": "BREAK_AFTER_3COLS"
+    },
+    "thaumicenergistics_modern:extended_assembler_primal_right_2": {
+      "left": 80,
+      "top": 31,
+      "grid": "VERTICAL"
+    },
+    "thaumicenergistics_modern:extended_assembler_pattern_2": {
+      "left": 126,
+      "top": 16
+    },
+    "thaumicenergistics_modern:extended_assembler_primal_left_3": {
+      "left": 8,
+      "top": 31,
+      "grid": "VERTICAL"
+    },
+    "thaumicenergistics_modern:extended_assembler_grid_3": {
+      "left": 26,
+      "top": 31,
+      "grid": "BREAK_AFTER_3COLS"
+    },
+    "thaumicenergistics_modern:extended_assembler_primal_right_3": {
+      "left": 80,
+      "top": 31,
+      "grid": "VERTICAL"
+    },
+    "thaumicenergistics_modern:extended_assembler_pattern_3": {
+      "left": 126,
+      "top": 16
+    },
+    "thaumicenergistics_modern:extended_assembler_primal_left_4": {
+      "left": 8,
+      "top": 31,
+      "grid": "VERTICAL"
+    },
+    "thaumicenergistics_modern:extended_assembler_grid_4": {
+      "left": 26,
+      "top": 31,
+      "grid": "BREAK_AFTER_3COLS"
+    },
+    "thaumicenergistics_modern:extended_assembler_primal_right_4": {
+      "left": 80,
+      "top": 31,
+      "grid": "VERTICAL"
+    },
+    "thaumicenergistics_modern:extended_assembler_pattern_4": {
+      "left": 126,
+      "top": 16
+    },
+    "thaumicenergistics_modern:extended_assembler_primal_left_5": {
+      "left": 8,
+      "top": 31,
+      "grid": "VERTICAL"
+    },
+    "thaumicenergistics_modern:extended_assembler_grid_5": {
+      "left": 26,
+      "top": 31,
+      "grid": "BREAK_AFTER_3COLS"
+    },
+    "thaumicenergistics_modern:extended_assembler_primal_right_5": {
+      "left": 80,
+      "top": 31,
+      "grid": "VERTICAL"
+    },
+    "thaumicenergistics_modern:extended_assembler_pattern_5": {
+      "left": 126,
+      "top": 16
+    },
+    "thaumicenergistics_modern:extended_assembler_primal_left_6": {
+      "left": 8,
+      "top": 31,
+      "grid": "VERTICAL"
+    },
+    "thaumicenergistics_modern:extended_assembler_grid_6": {
+      "left": 26,
+      "top": 31,
+      "grid": "BREAK_AFTER_3COLS"
+    },
+    "thaumicenergistics_modern:extended_assembler_primal_right_6": {
+      "left": 80,
+      "top": 31,
+      "grid": "VERTICAL"
+    },
+    "thaumicenergistics_modern:extended_assembler_pattern_6": {
+      "left": 126,
+      "top": 16
+    },
+    "thaumicenergistics_modern:extended_assembler_primal_left_7": {
+      "left": 8,
+      "top": 31,
+      "grid": "VERTICAL"
+    },
+    "thaumicenergistics_modern:extended_assembler_grid_7": {
+      "left": 26,
+      "top": 31,
+      "grid": "BREAK_AFTER_3COLS"
+    },
+    "thaumicenergistics_modern:extended_assembler_primal_right_7": {
+      "left": 80,
+      "top": 31,
+      "grid": "VERTICAL"
+    },
+    "thaumicenergistics_modern:extended_assembler_pattern_7": {
+      "left": 126,
+      "top": 16
+    },
+    "thaumicenergistics_modern:extended_assembler_gear": {
+      "left": 98,
+      "top": 93,
+      "grid": "HORIZONTAL"
+    },
+    "thaumicenergistics_modern:extended_assembler_wand": {
+      "left": 152,
+      "top": 71
+    },
+    "MACHINE_OUTPUT": {
+      "left": 126,
+      "top": 49
+    }
+  },
+  "text": {
+    "dialog_title": {
+      "text": {
+        "translate": "gui.thaumicenergistics_modern.extended_arcane_assembler"
+      },
+      "position": {
+        "left": 8,
+        "top": 6
+      }
+    },
+    "discount": {
+      "text": {
+        "translate": "gui.thaumicenergistics_modern.extended_arcane_assembler.discount",
+        "with": [
+          0
+        ]
+      },
+      "position": {
+        "left": 134,
+        "top": 75
+      },
+      "align": "CENTER",
+      "scale": 0.75
+    }
+  },
+  "images": {
+    "progressBar": {
+      "texture": "thaumicenergistics_modern:textures/gui/molecular_assembler.png",
+      "srcRect": [
+        176,
+        0,
+        6,
+        18
+      ]
+    }
+  },
+  "widgets": {
+    "progressBar": {
+      "left": 148,
+      "top": 48
+    }
+  }
+}

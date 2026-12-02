@@ -1,0 +1,31 @@
+{
+  "type": "thaumaturge:arcane_workbench_shaped",
+  "research": {
+    "entry": "thaumicenergistics_modern:vis_storage_4k"
+  },
+  "result": {
+    "id": "thaumicenergistics_modern:vis_storage_component_4k",
+    "count": 1
+  },
+  "crystals": [],
+  "pattern": [
+    "WCW",
+    "EPE",
+    "W W"
+  ],
+  "key": {
+    "E": {
+      "tag": "thaumaturge:vis_crystals"
+    },
+    "W": {
+      "item": "thaumicenergistics_ce:mystic_crystal"
+    },
+    "P": {
+      "item": "ae2:logic_processor"
+    },
+    "C": {
+      "item": "thaumicenergistics_ce:mystic_processor"
+    }
+  },
+  "vis": 40
+}

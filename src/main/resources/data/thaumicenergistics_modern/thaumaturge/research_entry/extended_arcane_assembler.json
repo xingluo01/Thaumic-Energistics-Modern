@@ -1,0 +1,82 @@
+{
+  "category": "thaumicenergistics_modern:thaumicenergistics_modern",
+  "name": "tc.research_name.EXTENDEDARCANEASSEMBLER",
+  "parents": [
+    "thaumicenergistics_ce:arcane_assembler",
+    "~thaumaturge:base_auromancy"
+  ],
+  "column": 2,
+  "row": 1,
+  "meta": [
+    "round"
+  ],
+  "icons": [
+    "thaumicenergistics_modern:extended_arcane_assembler"
+  ],
+  "stages": [
+    {
+      "text": "tc.research_text.EXTENDEDARCANEASSEMBLER.stage.1",
+      "required_knowledge": [
+        {
+          "type": "theory",
+          "category": "thaumicenergistics_modern:thaumicenergistics_modern",
+          "amount": 1
+        },
+        {
+          "type": "observation",
+          "category": "thaumicenergistics_modern:thaumicenergistics_modern",
+          "amount": 2
+        }
+      ],
+      "craft": [
+        {
+          "items": [
+            "thaumicenergistics_ce:arcane_assembler"
+          ],
+          "amount": 1
+        }
+      ],
+      "required_research": [
+        "thaumicenergistics_ce:arcane_assembler",
+        "thaumicenergistics_ce:knowledge_core",
+        "thaumicenergistics_modern:arcane_encoding_terminal"
+      ]
+    },
+    {
+      "text": "tc.research_text.EXTENDEDARCANEASSEMBLER.stage.2",
+      "recipes": [
+        "thaumicenergistics_modern:extended_arcane_assembler"
+      ],
+      "knowledge": [
+        {
+          "type": "observation",
+          "category": "thaumicenergistics_modern:thaumicenergistics_modern",
+          "amount": 1
+        }
+      ]
+    }
+  ],
+  "note_aspects": [
+    {
+      "aspect": "thaumaturge:fabrico",
+      "amount": 3
+    },
+    {
+      "aspect": "thaumaturge:machina",
+      "amount": 2
+    },
+    {
+      "aspect": "thaumaturge:cognitio",
+      "amount": 2
+    },
+    {
+      "aspect": "thaumaturge:permutatio",
+      "amount": 2
+    },
+    {
+      "aspect": "thaumaturge:praecantatio",
+      "amount": 1
+    }
+  ],
+  "complexity": 3
+}

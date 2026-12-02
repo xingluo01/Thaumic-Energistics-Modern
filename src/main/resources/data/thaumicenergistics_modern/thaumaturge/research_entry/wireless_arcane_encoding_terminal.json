@@ -2,7 +2,8 @@
   "category": "thaumicenergistics_modern:thaumicenergistics_modern",
   "name": "tc.research_name.WIRELESSARCANEENCODINGTERMINAL",
   "parents": [
-    "thaumicenergistics_modern:arcane_encoding_terminal"
+    "thaumicenergistics_modern:arcane_encoding_terminal",
+    "~thaumaturge:vis_relay"
   ],
   "column": 3,
   "row": 1,
@@ -36,7 +37,7 @@
       "knowledge": [
         {
           "type": "observation",
-          "category": "thaumicenergistics_ce:thaumicenergistics_ce",
+          "category": "thaumicenergistics_modern:thaumicenergistics_modern",
           "amount": 1
         }
       ]

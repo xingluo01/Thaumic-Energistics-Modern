@@ -1,0 +1,70 @@
+{
+  "type": "thaumaturge:infusion",
+  "research": {
+    "entry": "thaumicenergistics_modern:extended_arcane_assembler"
+  },
+  "result": {
+    "id": "thaumicenergistics_modern:extended_arcane_assembler",
+    "count": 1
+  },
+  "catalyst": {
+    "item": "thaumicenergistics_ce:arcane_assembler"
+  },
+  "components": [
+    {
+      "item": "thaumicenergistics_ce:mystic_processor"
+    },
+    {
+      "item": "thaumicenergistics_ce:mystic_processor"
+    },
+    {
+      "item": "thaumicenergistics_ce:diffusion_core"
+    },
+    {
+      "item": "thaumicenergistics_ce:diffusion_core"
+    },
+    {
+      "item": "thaumicenergistics_ce:coalescence_core"
+    },
+    {
+      "item": "thaumicenergistics_ce:arcane_pattern"
+    },
+    {
+      "item": "thaumaturge:salis_mundus"
+    },
+    {
+      "items": "thaumaturge:wand",
+      "components": {
+        "thaumaturge:wand_parts": {
+          "cap": "thaumaturge:thaumium",
+          "rod": "thaumaturge:silverwood",
+          "sceptre": true
+        }
+      },
+      "type": "neoforge:components"
+    }
+  ],
+  "instability": 6,
+  "aspects": [
+    {
+      "aspect": "thaumaturge:fabrico",
+      "amount": 64
+    },
+    {
+      "aspect": "thaumaturge:machina",
+      "amount": 48
+    },
+    {
+      "aspect": "thaumaturge:praecantatio",
+      "amount": 32
+    },
+    {
+      "aspect": "thaumaturge:auram",
+      "amount": 24
+    },
+    {
+      "aspect": "thaumaturge:permutatio",
+      "amount": 16
+    }
+  ]
+}

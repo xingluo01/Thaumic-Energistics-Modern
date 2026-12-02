@@ -1,0 +1,69 @@
+{
+  "category": "thaumicenergistics_modern:thaumicenergistics_modern",
+  "name": "tc.research_name.VISCOLLECTOR",
+  "parents": [
+    "thaumicenergistics_modern:vis_emitter",
+    "~thaumaturge:nodes"
+  ],
+  "column": 1,
+  "row": 5,
+  "meta": [
+    "round"
+  ],
+  "icons": [
+    "thaumicenergistics_modern:vis_collector"
+  ],
+  "stages": [
+    {
+      "text": "tc.research_text.VISCOLLECTOR.stage.1",
+      "required_knowledge": [
+        {
+          "type": "theory",
+          "category": "thaumicenergistics_modern:thaumicenergistics_modern",
+          "amount": 1
+        },
+        {
+          "type": "observation",
+          "category": "thaumicenergistics_modern:thaumicenergistics_modern",
+          "amount": 2
+        }
+      ],
+      "obtain": [
+        {
+          "items": [
+            "thaumaturge:amulet_vis"
+          ],
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "text": "tc.research_text.VISCOLLECTOR.stage.2",
+      "recipes": [
+        "thaumicenergistics_modern:vis_collector"
+      ],
+      "knowledge": [
+        {
+          "type": "observation",
+          "category": "thaumicenergistics_modern:thaumicenergistics_modern",
+          "amount": 1
+        }
+      ]
+    }
+  ],
+  "note_aspects": [
+    {
+      "aspect": "thaumaturge:auram",
+      "amount": 3
+    },
+    {
+      "aspect": "thaumaturge:aer",
+      "amount": 1
+    },
+    {
+      "aspect": "thaumaturge:machina",
+      "amount": 1
+    }
+  ],
+  "complexity": 2
+}

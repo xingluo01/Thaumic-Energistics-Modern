@@ -2,6 +2,8 @@ package com.xingluo.thaumicenergistics_modern;
 
 import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.ArcaneEncodingAddon;
 import com.xingluo.thaumicenergistics_modern.addons.arcanecrafting.ArcaneCraftingAddon;
+import com.xingluo.thaumicenergistics_modern.addons.extendedassembler.ExtendedAssemblerAddon;
+import com.xingluo.thaumicenergistics_modern.addons.infusion.InfusionAddon;
 import com.xingluo.thaumicenergistics_modern.addons.visstorage.VisStorageAddon;
 import com.xingluo.thaumicenergistics_modern.integration.jei.ModernJeiPlugin;
 import com.xingluo.thaumicenergistics_modern.registry.ModernCreativeTab;
@@ -24,6 +26,8 @@ public final class ThaumicEnergisticsModern {
         ArcaneEncodingAddon.register(modEventBus);
         ArcaneCraftingAddon.register(modEventBus);
         VisStorageAddon.register(modEventBus);
+        ExtendedAssemblerAddon.register(modEventBus);
+        InfusionAddon.register(modEventBus);
         ModernCreativeTab.register(modEventBus);
         ModernJeiPlugin.init();
         modEventBus.addListener(ThaumicEnergisticsModern::onClientSetup);

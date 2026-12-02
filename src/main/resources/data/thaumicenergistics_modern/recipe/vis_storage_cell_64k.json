@@ -1,0 +1,35 @@
+{
+  "type": "thaumaturge:arcane_workbench_shaped",
+  "research": {
+    "entry": "thaumicenergistics_modern:vis_storage_64k"
+  },
+  "result": {
+    "id": "thaumicenergistics_modern:vis_storage_cell_64k",
+    "count": 1
+  },
+  "crystals": [
+    {
+      "aspect": "thaumaturge:ordo"
+    }
+  ],
+  "pattern": [
+    "aba",
+    "bcb",
+    "ddd"
+  ],
+  "key": {
+    "a": {
+      "item": "ae2:quartz_glass"
+    },
+    "b": {
+      "item": "minecraft:redstone"
+    },
+    "c": {
+      "item": "thaumicenergistics_modern:vis_storage_component_64k"
+    },
+    "d": {
+      "item": "thaumaturge:ingot_thaumium"
+    }
+  },
+  "vis": 50
+}

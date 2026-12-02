@@ -25,6 +25,12 @@ public final class VisKey extends AEKey {
     public static final VisKey INSTANCE = new VisKey();
     public static final MapCodec<VisKey> MAP_CODEC = MapCodec.unit(INSTANCE);
 
+    /**
+     * 显示名直接用神秘使的 Auram（灵气）要素：同一套中英文本，不在本模组另立一份。
+     * 要素（源质）术语由 TECE 统一，这里跟它走。
+     */
+    public static final Component DISPLAY_NAME = Component.translatable("aspect.thaumaturge.auram");
+
     private VisKey() {}
 
     @Override
@@ -59,7 +65,7 @@ public final class VisKey extends AEKey {
 
     @Override
     protected Component computeDisplayName() {
-        return Component.translatable("ae2.keytype.thaumicenergistics_modern.vis");
+        return DISPLAY_NAME;
     }
 
     @Override

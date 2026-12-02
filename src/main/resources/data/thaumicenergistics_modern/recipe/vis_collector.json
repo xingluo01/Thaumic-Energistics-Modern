@@ -1,0 +1,44 @@
+{
+  "type": "thaumaturge:arcane_workbench_shaped",
+  "research": {
+    "entry": "thaumicenergistics_modern:vis_collector"
+  },
+  "result": {
+    "id": "thaumicenergistics_modern:vis_collector",
+    "count": 1
+  },
+  "crystals": [
+    {
+      "aspect": "thaumaturge:perditio"
+    }
+  ],
+  "pattern": [
+    "TBT",
+    "CMC",
+    "TDT"
+  ],
+  "key": {
+    "T": {
+      "item": "thaumaturge:ingot_thaumium"
+    },
+    "B": {
+      "item": "thaumicenergistics_ce:mystic_processor"
+    },
+    "C": {
+      "items": "thaumaturge:essentia_crystal",
+      "components": {
+        "thaumaturge:crystal_aspect": {
+          "aspect": "thaumaturge:auram"
+        }
+      },
+      "type": "neoforge:components"
+    },
+    "M": {
+      "item": "ae2:level_emitter"
+    },
+    "D": {
+      "item": "thaumicenergistics_ce:diffusion_core"
+    }
+  },
+  "vis": 60
+}

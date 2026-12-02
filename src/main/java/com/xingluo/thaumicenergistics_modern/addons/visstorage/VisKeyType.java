@@ -5,7 +5,6 @@ import com.xingluo.thaumicenergistics_modern.ThaumicEnergisticsModern;
 import appeng.api.stacks.AEKey;
 import appeng.api.stacks.AEKeyType;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
 /**
@@ -20,7 +19,7 @@ public final class VisKeyType extends AEKeyType {
     public static final VisKeyType INSTANCE = new VisKeyType();
 
     private VisKeyType() {
-        super(ID, VisKey.class, Component.translatable("ae2.keytype.thaumicenergistics_modern.vis"));
+        super(ID, VisKey.class, VisKey.DISPLAY_NAME);
     }
 
     @Override

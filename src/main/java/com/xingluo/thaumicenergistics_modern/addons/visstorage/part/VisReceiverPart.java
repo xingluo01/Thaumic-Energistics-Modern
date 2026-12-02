@@ -30,6 +30,12 @@ public final class VisReceiverPart extends AEBasePart implements IGridTickable {
 
     private static final int CENTIVIS_PER_TICK = 100;
 
+    /** 相邻中继器是否已接入它的网络；只用于 Jade 读数。 */
+    private boolean relayLinked;
+
+    /** 最近一次实际抽入的 centivis/tick；0 表示没抽到。 */
+    private int lastRateCentivis;
+
     public VisReceiverPart(IPartItem<?> partItem) {
         super(partItem);
         getMainNode().addService(IGridTickable.class, this);
@@ -69,12 +75,16 @@ public final class VisReceiverPart extends AEBasePart implements IGridTickable {
             return;
         }
         BlockPos relayPos = getBlockEntity().getBlockPos().relative(getSide());
-        if (!(serverLevel.getBlockEntity(relayPos) instanceof BlockEntityVisRelay)) {
+        if (!(serverLevel.getBlockEntity(relayPos) instanceof BlockEntityVisRelay relay)) {
+            relayLinked = false;
+            lastRateCentivis = 0;
             return;
         }
+        relayLinked = relay.isLinked();
 
         IGrid grid = getMainNode().getGrid();
         if (grid == null) {
+            lastRateCentivis = 0;
             return;
         }
         MEStorage storage = grid.getStorageService().getInventory();
@@ -84,16 +94,29 @@ public final class VisReceiverPart extends AEBasePart implements IGridTickable {
         long room = StorageHelper.poweredInsert(
                 energy, storage, VisKey.INSTANCE, CENTIVIS_PER_TICK, source, Actionable.SIMULATE);
         if (room <= 0) {
+            lastRateCentivis = 0;
             return;
         }
         int wanted = (int) Math.min(room, CENTIVIS_PER_TICK);
         int simulated = VisRelayHelper.drainCentivis(serverLevel, relayPos, TTAspects.AURAM, wanted, true);
         if (simulated <= 0) {
+            lastRateCentivis = 0;
             return;
         }
         int drained = VisRelayHelper.drainCentivis(serverLevel, relayPos, TTAspects.AURAM, simulated, false);
+        lastRateCentivis = Math.max(0, drained);
         if (drained > 0) {
             StorageHelper.poweredInsert(energy, storage, VisKey.INSTANCE, drained, source);
         }
+    }
+
+    /** 相邻中继器是否已链接到它自己的网络。 */
+    public boolean relayLinked() {
+        return relayLinked;
+    }
+
+    /** 最近一次抽入速率，单位 centivis/tick（100 centivis = 1 Vis，20 tick = 1 秒）。 */
+    public int lastRateCentivis() {
+        return lastRateCentivis;
     }
 }

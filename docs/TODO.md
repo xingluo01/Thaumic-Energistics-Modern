@@ -10,7 +10,6 @@
 - [ ] 灵气释放器：设定阈值，消耗网络中的Vis，将环境的Vis维持在某一个水平
 - [ ] 灵气汲取器：设定阈值，汲取环境中的Vis，存储Vis到灵气存储元件中
 - [ ] 灵气接收器：从灵气接收器中发射的六种元始魔力转换为Vis，存储Vis到灵气存储元件中
-- [ ] 拓展奥术装配室：消耗的环境Vis改为由ME网络提供，并且在元始魔力余量不足以应对下一次合成时，使用ME网络中的Vis转换为元始魔力补齐缺口，接受样板类型为已注册的奥术合成样板
 
 ### 需求素材
 
@@ -20,3 +19,4 @@
 - [ ] 灵气汲取器纹理与模型
 - [ ] 灵气接收器纹理与模型
 - [ ] 拓展奥术装配室纹理与模型
+- [ ] `EssentiaKeyDisplayNameMixin` 跟随 TECE 升级校验：`AEssentiaKey.computeDisplayName` 与 `id` 字段改名会让 mixin 应用失败并阻断加载；同时核对 TECE 的 `essentia_name.thaumaturge.*` 与神秘使 `aspect.thaumaturge.*` 文案是否仍一致。

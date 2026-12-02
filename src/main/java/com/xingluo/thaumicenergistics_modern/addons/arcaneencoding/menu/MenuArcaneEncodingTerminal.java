@@ -64,7 +64,7 @@ public class MenuArcaneEncodingTerminal extends MenuEssentiaTerminalBase impleme
      * 在样式文档里对它写 {@code hidden} 会连物品列表一起关掉。
      */
     public static final SlotSemantic CORE_SLOT =
-            SlotSemantics.register("THAUMICENERGISTICS_MODERN_CORE_SLOT", false);
+            SlotSemantics.register("THAUMICENERGISTICS_MODERN_CORE_SLOT", false, 100);
 
     /** 客户端动作：编码网格，或在网格为空时删除选中样板。 */
     private static final String ACTION_ENCODE = "encode";
@@ -339,6 +339,32 @@ public class MenuArcaneEncodingTerminal extends MenuEssentiaTerminalBase impleme
      * 服务端禁用后没人恢复；而 {@link AppEngSlot#getItem()} 对禁用槽返回空栈，容器同步就会一直
      * 给客户端推「空」，表现正是「标准模式下样板与物品不绘制」。</p>
      */
+    /**
+     * 知识核心优先插入核心槽。
+     *
+     * <p>AE2 的默认快速移动会先把玩家侧的物品塞进网络库存：终端插了存储元件时，shift 点击知识核心
+     * 会被网络直接收走，核心槽反而空着。这里先试核心槽，插不进去再走默认逻辑。</p>
+     */
+    @Override
+    public ItemStack quickMoveStack(Player player, int idx) {
+        if (!isClientSide() && idx >= 0 && idx < slots.size()) {
+            Slot slot = slots.get(idx);
+            ItemStack stack = slot.getItem();
+            if (!stack.isEmpty() && slot != coreSlot && stack.is(TECEItems.KNOWLEDGE_CORE.get())) {
+                ItemStack remaining = coreSlot.safeInsert(stack.copy());
+                int moved = stack.getCount() - remaining.getCount();
+                if (moved > 0) {
+                    slot.remove(moved);
+                    slot.setChanged();
+                    broadcastChanges();
+                    // 部分移动时把余量交回，与原版快捷移动的返回约定一致。
+                    return slot.getItem();
+                }
+            }
+        }
+        return super.quickMoveStack(player, idx);
+    }
+
     @Override
     public void hideSlot(String semantic) {
         if (!isClientSide() && isModeOwnedSemantic(SlotSemantics.get(semantic))) {

@@ -72,13 +72,12 @@ public final class VisStorageAddon {
 
     /**
      * 释放器与汲取器共用 AE2 标准发信器菜单；单独立一个菜单类型只为把它们绑到自己的界面文档上，
-     * 从而不必改写 AE2 那份带红石/合成/模糊开关的界面实现。
+     * 从而不必改写 AE2 那份带红石/合成/模糊开关的界面实现。{@link VisAuraMenu} 另外把升级卡槽去掉。
      */
     public static final DeferredHolder<MenuType<?>, MenuType<StorageLevelEmitterMenu>> VIS_AURA_MENU =
             MENUS.register("vis_aura_part", () -> MenuTypeBuilder
                     .<StorageLevelEmitterMenu, StorageLevelEmitterPart>create(
-                            (type, id, inventory, host) ->
-                                    new StorageLevelEmitterMenu(type, id, inventory, host),
+                            (type, id, inventory, host) -> new VisAuraMenu(type, id, inventory, host),
                             StorageLevelEmitterPart.class)
                     .withMenuTitle(host -> Component.translatable(host instanceof VisCollectorPart
                             ? "gui.thaumicenergistics_modern.vis_collector"
@@ -123,6 +122,7 @@ public final class VisStorageAddon {
         ITEMS.register(bus);
         MENUS.register(bus);
         bus.addListener(VisStorageAddon::onRegisterKeyTypes);
+        VisReceiverTooltips.register();
     }
 
     /** AE2 的 Key 类型注册表在 RegisterEvent 阶段开放。 */

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "powered=false": {
+      "model": "thaumicenergistics_modern:block/extended_arcane_assembler"
+    },
+    "powered=true": {
+      "model": "thaumicenergistics_modern:block/extended_arcane_assembler"
+    }
+  }
+}
