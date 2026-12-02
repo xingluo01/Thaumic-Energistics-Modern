@@ -21,10 +21,12 @@ import com.leclowndu93150.thaumaturge.api.aura.AuraHelper;
 import com.xingluo.thaumicenergistics_modern.ThaumicEnergisticsModern;
 import com.xingluo.thaumicenergistics_modern.addons.visstorage.VisKey;
 import com.xingluo.thaumicenergistics_modern.addons.visstorage.VisStorageAddon;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -56,6 +58,21 @@ public abstract class AbstractVisAuraPart extends StorageLevelEmitterPart implem
     /** true = 汲取环境灵气进网络；false = 从网络释放灵气到环境。 */
     protected abstract boolean extractsFromAura();
 
+    /** 比对间隔，单位 tick。拓展版把它压到 5，普通版保持 20。 */
+    protected int tickInterval() {
+        return 20;
+    }
+
+    /**
+     * 作用半径，单位为区块。0 = 只管自己所处的区块，1 = 以自身为中心的 3×3 共 9 个区块。
+     */
+    protected int chunkRadius() {
+        return 0;
+    }
+
+    /** 界面标题的语言键。 */
+    public abstract String menuTitleKey();
+
     /** 父类默认打开 AE2 自己的发信器菜单；这里换成绑定了精简界面的那份。 */
     @Override
     public boolean onUseWithoutItem(Player player, Vec3 pos) {
@@ -75,7 +92,8 @@ public abstract class AbstractVisAuraPart extends StorageLevelEmitterPart implem
 
     @Override
     public TickingRequest getTickingRequest(IGridNode node) {
-        return new TickingRequest(20, 20, false);
+        int interval = tickInterval();
+        return new TickingRequest(interval, interval, false);
     }
 
     @Override
@@ -88,7 +106,7 @@ public abstract class AbstractVisAuraPart extends StorageLevelEmitterPart implem
 
     private void modern$balanceAura() {
         Level level = getLevel();
-        if (!(level instanceof ServerLevel)) {
+        if (!(level instanceof ServerLevel serverLevel)) {
             return;
         }
         if (getConfig().getKey(0) != VisKey.INSTANCE) {
@@ -96,12 +114,6 @@ public abstract class AbstractVisAuraPart extends StorageLevelEmitterPart implem
         }
 
         int percent = (int) Math.max(1L, Math.min(100L, getReportingValue()));
-        int base = AuraHelper.getAuraBase(level, getBlockEntity().getBlockPos());
-        if (base <= 0) {
-            return;
-        }
-        float current = AuraHelper.getVis(level, getBlockEntity().getBlockPos());
-        float target = base * percent / 100.0F;
 
         IGrid grid = getMainNode().getGrid();
         if (grid == null) {
@@ -111,16 +123,52 @@ public abstract class AbstractVisAuraPart extends StorageLevelEmitterPart implem
         IEnergySource energy = grid.getEnergyService();
         IActionSource source = IActionSource.ofMachine(this);
 
+        BlockPos center = getBlockEntity().getBlockPos();
+        ChunkPos origin = new ChunkPos(center);
+        int radius = chunkRadius();
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
+                int cx = origin.x + dx;
+                int cz = origin.z + dz;
+                // 未加载的区块没有灵气数据可读，跳过而不是强行加载它。
+                if ((dx != 0 || dz != 0) && !serverLevel.hasChunk(cx, cz)) {
+                    continue;
+                }
+                // 中心区块用自身坐标，其余取该区块的中心点，命中同一个灵气区块数据。
+                BlockPos pos = (dx == 0 && dz == 0)
+                        ? center
+                        : new ChunkPos(cx, cz).getMiddleBlockPosition(center.getY());
+                modern$balanceChunk(serverLevel, pos, percent, storage, energy, source);
+            }
+        }
+    }
+
+    /** 平衡单个区块：每个区块各自比对自己的基准灵气量，互不影响。 */
+    private void modern$balanceChunk(
+            Level level,
+            BlockPos pos,
+            int percent,
+            MEStorage storage,
+            IEnergySource energy,
+            IActionSource source) {
+        int base = AuraHelper.getAuraBase(level, pos);
+        if (base <= 0) {
+            return;
+        }
+        float current = AuraHelper.getVis(level, pos);
+        float target = base * percent / 100.0F;
+
         if (extractsFromAura()) {
-            modern$extract(level, current, target, storage, energy, source);
+            modern$extract(level, pos, current, target, storage, energy, source);
         } else {
-            modern$release(level, current, target, storage, energy, source);
+            modern$release(level, pos, current, target, storage, energy, source);
         }
     }
 
     /** 环境高于目标：把多出的部分转成 Vis 存进网络。 */
     private void modern$extract(
             Level level,
+            BlockPos pos,
             float current,
             float target,
             MEStorage storage,
@@ -138,16 +186,22 @@ public abstract class AbstractVisAuraPart extends StorageLevelEmitterPart implem
         if (accepted <= 0) {
             return;
         }
-        float drained = AuraHelper.drainVis(level, getBlockEntity().getBlockPos(), accepted / 100.0F, false);
+        float drained = AuraHelper.drainVis(level, pos, accepted / 100.0F, false);
         long actual = Math.round(drained * 100.0F);
-        if (actual > 0) {
-            StorageHelper.poweredInsert(energy, storage, VisKey.INSTANCE, actual, source);
+        if (actual <= 0) {
+            return;
+        }
+        // 插入可能因能量不足或网络满而少收；没存进去的那部分必须回灌环境，否则凭空消失。
+        long stored = StorageHelper.poweredInsert(energy, storage, VisKey.INSTANCE, actual, source);
+        if (stored < actual) {
+            AuraHelper.addVis(level, pos, (actual - stored) / 100.0F);
         }
     }
 
     /** 环境低于目标：从网络取 Vis 补进环境，取多少补多少，不超容量。 */
     private void modern$release(
             Level level,
+            BlockPos pos,
             float current,
             float target,
             MEStorage storage,
@@ -156,7 +210,7 @@ public abstract class AbstractVisAuraPart extends StorageLevelEmitterPart implem
         if (current >= target) {
             return;
         }
-        float room = Math.min(target - current, AuraHelper.capacityRemaining(level, getBlockEntity().getBlockPos()));
+        float room = Math.min(target - current, AuraHelper.capacityRemaining(level, pos));
         int wanted = Math.round(room * 100.0F);
         if (wanted <= 0) {
             return;
@@ -168,7 +222,7 @@ public abstract class AbstractVisAuraPart extends StorageLevelEmitterPart implem
         }
         long taken = StorageHelper.poweredExtraction(energy, storage, VisKey.INSTANCE, extracted, source);
         if (taken > 0) {
-            AuraHelper.addVis(level, getBlockEntity().getBlockPos(), taken / 100.0F);
+            AuraHelper.addVis(level, pos, taken / 100.0F);
         }
     }
 }

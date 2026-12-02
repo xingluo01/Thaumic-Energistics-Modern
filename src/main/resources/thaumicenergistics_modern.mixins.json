@@ -8,7 +8,8 @@
     "MenuEssentiaTerminalBaseMixin",
     "OccultMonitorAutoInfusionMixin",
     "OccultMonitorBlockMixin",
-    "EssentiaKeyDisplayNameMixin"
+    "EssentiaKeyDisplayNameMixin",
+    "CraftingServiceResearchGateMixin"
   ],
   "client": [
     "RepoAccessor",

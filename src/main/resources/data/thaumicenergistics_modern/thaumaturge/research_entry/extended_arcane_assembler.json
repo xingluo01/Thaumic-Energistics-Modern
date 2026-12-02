@@ -5,8 +5,8 @@
     "thaumicenergistics_ce:arcane_assembler",
     "~thaumaturge:base_auromancy"
   ],
-  "column": 2,
-  "row": 1,
+  "column": 3,
+  "row": 0,
   "meta": [
     "round"
   ],

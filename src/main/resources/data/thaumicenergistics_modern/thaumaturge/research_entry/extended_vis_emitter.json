@@ -1,0 +1,59 @@
+{
+  "category": "thaumicenergistics_modern:thaumicenergistics_modern",
+  "name": "tc.research_name.EXTENDEDVISEMITTER",
+  "parents": [
+    "thaumicenergistics_modern:vis_emitter",
+    "~thaumaturge:workbench_charger"
+  ],
+  "column": 2,
+  "row": 1,
+  "meta": [
+    "round"
+  ],
+  "icons": [
+    "thaumicenergistics_modern:extended_vis_emitter"
+  ],
+  "stages": [
+    {
+      "text": "tc.research_text.EXTENDEDVISEMITTER.stage.1",
+      "required_knowledge": [
+        {
+          "type": "theory",
+          "category": "thaumicenergistics_modern:thaumicenergistics_modern",
+          "amount": 2
+        },
+        {
+          "type": "observation",
+          "category": "thaumicenergistics_modern:thaumicenergistics_modern",
+          "amount": 2
+        }
+      ],
+      "obtain": [
+        {
+          "items": [
+            "thaumaturge:arcane_workbench_charger"
+          ],
+          "amount": 1
+        }
+      ],
+      "recipes": [
+        "thaumicenergistics_modern:extended_vis_emitter"
+      ]
+    }
+  ],
+  "note_aspects": [
+    {
+      "aspect": "thaumaturge:auram",
+      "amount": 2
+    },
+    {
+      "aspect": "thaumaturge:potentia",
+      "amount": 1
+    },
+    {
+      "aspect": "thaumaturge:machina",
+      "amount": 1
+    }
+  ],
+  "complexity": 2
+}

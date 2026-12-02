@@ -13,4 +13,9 @@ public final class VisCollectorPart extends AbstractVisAuraPart {
     protected boolean extractsFromAura() {
         return true;
     }
+
+    @Override
+    public String menuTitleKey() {
+        return "gui.thaumicenergistics_modern.vis_collector";
+    }
 }

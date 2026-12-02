@@ -10,6 +10,8 @@ import appeng.menu.implementations.StorageLevelEmitterMenu;
 import appeng.parts.automation.StorageLevelEmitterPart;
 import com.xingluo.thaumicenergistics_modern.ThaumicEnergisticsModern;
 import com.xingluo.thaumicenergistics_modern.addons.visstorage.part.AbstractVisAuraPart;
+import com.xingluo.thaumicenergistics_modern.addons.visstorage.part.ExtendedVisCollectorPart;
+import com.xingluo.thaumicenergistics_modern.addons.visstorage.part.ExtendedVisEmitterPart;
 import com.xingluo.thaumicenergistics_modern.addons.visstorage.part.VisCollectorPart;
 import com.xingluo.thaumicenergistics_modern.addons.visstorage.part.VisEmitterPart;
 import com.xingluo.thaumicenergistics_modern.addons.visstorage.part.VisReceiverPart;
@@ -70,6 +72,17 @@ public final class VisStorageAddon {
             properties -> new PartItem<>(properties, VisReceiverPart.class, VisReceiverPart::new),
             new Item.Properties());
 
+    /** 拓展版：阈值逻辑与普通版一致，只是每 5 tick 比对一次，充能/抽取速度为四倍。 */
+    public static final DeferredItem<PartItem<ExtendedVisEmitterPart>> EXTENDED_VIS_EMITTER = ITEMS.registerItem(
+            "extended_vis_emitter",
+            properties -> new PartItem<>(properties, ExtendedVisEmitterPart.class, ExtendedVisEmitterPart::new),
+            new Item.Properties());
+    public static final DeferredItem<PartItem<ExtendedVisCollectorPart>> EXTENDED_VIS_COLLECTOR = ITEMS.registerItem(
+            "extended_vis_collector",
+            properties -> new PartItem<>(
+                    properties, ExtendedVisCollectorPart.class, ExtendedVisCollectorPart::new),
+            new Item.Properties());
+
     /**
      * 释放器与汲取器共用 AE2 标准发信器菜单；单独立一个菜单类型只为把它们绑到自己的界面文档上，
      * 从而不必改写 AE2 那份带红石/合成/模糊开关的界面实现。{@link VisAuraMenu} 另外把升级卡槽去掉。
@@ -79,8 +92,8 @@ public final class VisStorageAddon {
                     .<StorageLevelEmitterMenu, StorageLevelEmitterPart>create(
                             (type, id, inventory, host) -> new VisAuraMenu(type, id, inventory, host),
                             StorageLevelEmitterPart.class)
-                    .withMenuTitle(host -> Component.translatable(host instanceof VisCollectorPart
-                            ? "gui.thaumicenergistics_modern.vis_collector"
+                    .withMenuTitle(host -> Component.translatable(host instanceof AbstractVisAuraPart aura
+                            ? aura.menuTitleKey()
                             : "gui.thaumicenergistics_modern.vis_emitter"))
                     // 阈值存在部件的 reportingValue 里，但客户端部件流不带这个字段；
                     // 没有初始数据同步，界面每次都会从 0 开始显示。

@@ -1,5 +1,6 @@
 package com.xingluo.thaumicenergistics_modern.addons.arcanecrafting.mixin.jei;
 
+import appeng.core.localization.GuiText;
 import appeng.menu.me.common.IClientRepo;
 import appeng.util.CraftingRecipeUtil;
 import com.beiwu.thaumicenergistics_ce.integration.jei.CraftingRecipeTransfer;
@@ -125,7 +126,8 @@ public abstract class CraftingRecipeTransferMixin {
             return null;
         }
 
-        Component message = Component.translatable("gui.thaumicenergistics_modern.jei.missing_ingredients");
+        // 缺料提示直接用 AE2 自己那套注册文本，不再维护本模组的重复文案。
+        Component message = GuiText.CraftErrorMissingIngredient.text();
         List<IRecipeSlotView> inputs = display.getSlotViews(RecipeIngredientRole.INPUT);
         List<IRecipeSlotView> highlight = new ArrayList<>();
         for (int index : missing) {

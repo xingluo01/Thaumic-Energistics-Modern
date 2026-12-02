@@ -30,6 +30,8 @@ public final class ModernCreativeTab {
                         output.accept(VisStorageAddon.VIS_EMITTER.get());
                         output.accept(VisStorageAddon.VIS_COLLECTOR.get());
                         output.accept(VisStorageAddon.VIS_RECEIVER.get());
+                        output.accept(VisStorageAddon.EXTENDED_VIS_EMITTER.get());
+                        output.accept(VisStorageAddon.EXTENDED_VIS_COLLECTOR.get());
                         output.accept(ExtendedAssemblerAddon.BLOCK_ITEM.get());
                     })
                     .build());

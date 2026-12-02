@@ -5,8 +5,8 @@
     "thaumicenergistics_modern:arcane_encoding_terminal",
     "~thaumaturge:vis_relay"
   ],
-  "column": 3,
-  "row": 1,
+  "column": 2,
+  "row": 0,
   "meta": [
     "round"
   ],

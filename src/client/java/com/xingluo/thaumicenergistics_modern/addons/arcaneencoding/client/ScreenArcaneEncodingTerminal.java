@@ -179,8 +179,7 @@ public class ScreenArcaneEncodingTerminal extends ScreenEssentiaTerminalBase<Men
             if (menu.currentMode() == ArcaneEncodingMode.STANDARD) {
                 encodeButton.active = menu.gridEmpty()
                         ? menu.canResetPattern()
-                        : menu.hasBlankPattern()
-                                && menu.patternOutputEmpty()
+                        : (menu.patternOutputEmpty() ? menu.hasBlankPattern() : true)
                                 && menu.status != MenuArcaneEncodingTerminal.STATUS_NO_RECIPE;
             } else {
                 encodeButton.active = menu.hasCore
@@ -428,13 +427,12 @@ public class ScreenArcaneEncodingTerminal extends ScreenEssentiaTerminalBase<Men
     private @Nullable Component encodeState() {
         if (menu.currentMode() == ArcaneEncodingMode.STANDARD) {
             if (menu.gridEmpty()) {
-                return menu.canResetPattern() ? label("reset_blank") : label("empty");
+                return null;
             }
-            if (!menu.hasBlankPattern()) {
+            // 产物槽只收空白样板与奥术样板，被别的物品占住的情况不成立；
+            // 网格空时按编码就是退回空白，结果自己看得见。这里只留真正会被拒的两条。
+            if (menu.patternOutputEmpty() && !menu.hasBlankPattern()) {
                 return label("no_blank");
-            }
-            if (!menu.patternOutputEmpty()) {
-                return label("output_full");
             }
             return switch (menu.status) {
                 case MenuArcaneEncodingTerminal.STATUS_NO_RECIPE -> Component.translatable("gui.ae2.InvalidPattern");
@@ -446,7 +444,7 @@ public class ScreenArcaneEncodingTerminal extends ScreenEssentiaTerminalBase<Men
             return label("no_core");
         }
         if (menu.gridEmpty()) {
-            return label(menu.selectedPattern >= 0 ? "delete" : "empty");
+            return menu.selectedPattern >= 0 ? label("delete") : null;
         }
         return switch (menu.status) {
             // 网格填了但解析不出配方，AE2 那边就叫这个。

@@ -6,6 +6,8 @@ import com.beiwu.thaumicenergistics_ce.integration.jei.ArcaneRecipeTypes;
 import com.beiwu.thaumicenergistics_ce.menu.MenuArcaneCraftingTerminal;
 import java.util.List;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
+import mezz.jei.api.gui.ingredient.IRecipeSlotView;
+import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.transfer.IRecipeTransferError;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.NonNullList;
@@ -45,6 +47,20 @@ public abstract class ArcaneCraftingRecipeTransferMixin {
     @ModifyArg(
             method = TRANSFER,
             at = @At(value = "INVOKE", target = PACKET_CTOR, remap = false),
+            index = 1,
+            remap = false)
+    private NonNullList<ItemStack> modern$spreadVariants(
+            MenuArcaneCraftingTerminal menu,
+            RecipeHolder<?> recipe,
+            IRecipeSlotsView display,
+            NonNullList<ItemStack> original) {
+        // 上游把每格取第一个变体，同一 #vis_crystals 标签的多个格子会被填成同一种碎片。
+        return modern$templates(recipe, display);
+    }
+
+    @ModifyArg(
+            method = TRANSFER,
+            at = @At(value = "INVOKE", target = PACKET_CTOR, remap = false),
             index = 2,
             remap = false)
     private boolean modern$craftMissing(boolean value) {
@@ -70,7 +86,7 @@ public abstract class ArcaneCraftingRecipeTransferMixin {
             boolean maxTransfer,
             boolean doTransfer,
             CallbackInfoReturnable<IRecipeTransferError> cir) {
-        modern$allowWhenCtrl(menu, recipe, maxTransfer, doTransfer, cir);
+        modern$allowWhenCtrl(menu, recipe, display, maxTransfer, doTransfer, cir);
     }
 
     /** 常规缺料出口。 */
@@ -92,7 +108,7 @@ public abstract class ArcaneCraftingRecipeTransferMixin {
             boolean maxTransfer,
             boolean doTransfer,
             CallbackInfoReturnable<IRecipeTransferError> cir) {
-        modern$allowWhenCtrl(menu, recipe, maxTransfer, doTransfer, cir);
+        modern$allowWhenCtrl(menu, recipe, display, maxTransfer, doTransfer, cir);
     }
 
     /**
@@ -102,6 +118,7 @@ public abstract class ArcaneCraftingRecipeTransferMixin {
     private static void modern$allowWhenCtrl(
             MenuArcaneCraftingTerminal menu,
             RecipeHolder<?> recipe,
+            IRecipeSlotsView display,
             boolean maxTransfer,
             boolean doTransfer,
             CallbackInfoReturnable<IRecipeTransferError> cir) {
@@ -110,7 +127,7 @@ public abstract class ArcaneCraftingRecipeTransferMixin {
         }
         if (doTransfer) {
             PacketDistributor.sendToServer(
-                    new FillCraftingGridFromRecipePacket(null, modern$templates(recipe), true));
+                    new FillCraftingGridFromRecipePacket(null, modern$templates(recipe, display), true));
             String recipeId = recipe.id().toString();
             if (maxTransfer) {
                 menu.fillRecipeMax(recipeId);
@@ -122,9 +139,25 @@ public abstract class ArcaneCraftingRecipeTransferMixin {
         cir.cancel();
     }
 
-    /** 与上游成功路径共用同一份格位解析：每格取配方的第一个可行成员。 */
-    private static NonNullList<ItemStack> modern$templates(RecipeHolder<?> recipe) {
+    /**
+     * 模板直接照 JEI 里看到的那一格填：玩家在配方界面看到什么，九宫就填什么，不再自己重算候选顺序。
+     *
+     * <p>奥术配方里的灵气水晶格都是 {@code #vis_crystals} 的变体，上游每格都取候选列表第一个，
+     * 结果六种碎片全被填成同一种。这里改读 {@code IRecipeSlotsView} 的输入槽展示项，与 JEI 显示严格一致；
+     * 拿不到展示项时退回 {@code cellsFor} 的首项，保持旧行为。</p>
+     */
+    private static NonNullList<ItemStack> modern$templates(RecipeHolder<?> recipe, IRecipeSlotsView display) {
         NonNullList<ItemStack> templates = NonNullList.withSize(GRID_SIZE, ItemStack.EMPTY);
+        if (display != null) {
+            List<IRecipeSlotView> views = display.getSlotViews(RecipeIngredientRole.INPUT);
+            for (int cell = 0; cell < GRID_SIZE && cell < views.size(); cell++) {
+                List<ItemStack> shown = views.get(cell).getItemStacks().toList();
+                if (!shown.isEmpty()) {
+                    templates.set(cell, shown.get(0).copyWithCount(1));
+                }
+            }
+            return templates;
+        }
         List<List<ItemStack>> cells = ArcaneRecipeTypes.cellsFor(recipe);
         if (cells == null) {
             return templates;

@@ -13,4 +13,9 @@ public final class VisEmitterPart extends AbstractVisAuraPart {
     protected boolean extractsFromAura() {
         return false;
     }
+
+    @Override
+    public String menuTitleKey() {
+        return "gui.thaumicenergistics_modern.vis_emitter";
+    }
 }

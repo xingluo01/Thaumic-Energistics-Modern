@@ -30,11 +30,17 @@ public final class VisReceiverPart extends AEBasePart implements IGridTickable {
 
     private static final int CENTIVIS_PER_TICK = 100;
 
+    /** 每个要素从节点抽走后至少留 1 vis（100 centivis）：抽空会让节点熄灭，之后就再也取不到。 */
+    private static final int MIN_RESERVE_CENTIVIS = 100;
+
     /** 相邻中继器是否已接入它的网络；只用于 Jade 读数。 */
     private boolean relayLinked;
 
     /** 最近一次实际抽入的 centivis/tick；0 表示没抽到。 */
     private int lastRateCentivis;
+
+    /** 上一次插入没全收下的冷却 tick 数，避免连续白抽。 */
+    private int retryCooldown;
 
     public VisReceiverPart(IPartItem<?> partItem) {
         super(partItem);
@@ -70,6 +76,11 @@ public final class VisReceiverPart extends AEBasePart implements IGridTickable {
     }
 
     private void modern$pullFromRelay() {
+        if (retryCooldown > 0) {
+            retryCooldown--;
+            lastRateCentivis = 0;
+            return;
+        }
         Level level = getLevel();
         if (!(level instanceof ServerLevel serverLevel)) {
             return;
@@ -98,15 +109,35 @@ public final class VisReceiverPart extends AEBasePart implements IGridTickable {
             return;
         }
         int wanted = (int) Math.min(room, CENTIVIS_PER_TICK);
-        int simulated = VisRelayHelper.drainCentivis(serverLevel, relayPos, TTAspects.AURAM, wanted, true);
-        if (simulated <= 0) {
-            lastRateCentivis = 0;
-            return;
+        // 中继节点按要素分别计量，没有「灵气」这个统一账户：
+        // 只读 AURAM 会在节点存的是风/火/水时恒为 0，所以按元始逐个试。
+        int drained = 0;
+        for (var aspect : TTAspects.PRIMALS) {
+            if (drained >= wanted) {
+                break;
+            }
+            int want = wanted - drained;
+            // 先模拟可用量（多探一份保留额），去掉保留量再真扣。
+            int available = VisRelayHelper.drainCentivis(
+                    serverLevel, relayPos, aspect, want + MIN_RESERVE_CENTIVIS, true);
+            int take = Math.min(want, available - MIN_RESERVE_CENTIVIS);
+            if (take <= 0) {
+                continue;
+            }
+            int got = VisRelayHelper.drainCentivis(serverLevel, relayPos, aspect, take, false);
+            if (got > 0) {
+                drained += got;
+            }
         }
-        int drained = VisRelayHelper.drainCentivis(serverLevel, relayPos, TTAspects.AURAM, simulated, false);
-        lastRateCentivis = Math.max(0, drained);
+        lastRateCentivis = drained;
         if (drained > 0) {
-            StorageHelper.poweredInsert(energy, storage, VisKey.INSTANCE, drained, source);
+            // 模拟只能保证「有位置」；真实插入还会比拼电，差量拿不回来，
+            // 只能按实际入库量记速率并停一拍，不连续从节点上白抽。
+            long stored = StorageHelper.poweredInsert(energy, storage, VisKey.INSTANCE, drained, source);
+            if (stored < drained) {
+                lastRateCentivis = (int) Math.max(0L, stored);
+                retryCooldown = 20;
+            }
         }
     }
 

@@ -5,8 +5,8 @@
     "thaumicenergistics_modern:vis_emitter",
     "~thaumaturge:nodes"
   ],
-  "column": 1,
-  "row": 5,
+  "column": 3,
+  "row": 2,
   "meta": [
     "round"
   ],

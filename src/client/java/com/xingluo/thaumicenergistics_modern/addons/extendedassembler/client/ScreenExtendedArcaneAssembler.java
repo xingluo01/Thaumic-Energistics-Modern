@@ -21,6 +21,7 @@ import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
@@ -38,6 +39,9 @@ public class ScreenExtendedArcaneAssembler extends UpgradeableScreen<MenuExtende
 
     /** 样式文档里那一行减免文本的 id。 */
     private static final String DISCOUNT_TEXT = "discount";
+
+    /** AE 界面文本统一用标准像素体；不指定时走 Minecraft 默认字体，会被高清字体资源包替换。 */
+    private static final Style AE_FONT = Style.EMPTY.withFont(Minecraft.DEFAULT_FONT);
 
     /** 上次写进样式文本的减免值，避免每帧重复构造 Component。 */
     private int lastDiscount = Integer.MIN_VALUE;
@@ -99,7 +103,9 @@ public class ScreenExtendedArcaneAssembler extends UpgradeableScreen<MenuExtende
         int page = getMenu().getPage();
         previousPage.setVisibility(page > 0);
         nextPage.setVisibility(page < getMenu().getMaxPage() - 1);
-        progressBar.setFullMsg(Component.literal(getMenu().getCurrentProgress() + "%"));
+        progressBar.setFullMsg(Component.translatable(
+                "gui.thaumicenergistics_modern.extended_arcane_assembler.progress",
+                getMenu().getCurrentProgress()).withStyle(AE_FONT));
     }
 
     @Override
@@ -150,7 +156,11 @@ public class ScreenExtendedArcaneAssembler extends UpgradeableScreen<MenuExtende
         // 槽位 16px：图标按 1.0 铺满，读数缩到 0.55 放右下角。
         AspectRendering.renderGui(graphics, font, slot.x, slot.y, aspect, 1.0F);
         int cost = getMenu().getPrimalCost(index);
-        String text = ExtendedAssemblerVis.visText(cost);
+        // 槽位数字用注册文本，并显式指定 AE 用的标准像素体：
+        // 不指定时走 Minecraft 默认字体，会被高清字体资源包替换掉。
+        String text = Component.translatable(
+                "gui.thaumicenergistics_modern.extended_arcane_assembler.vis",
+                ExtendedAssemblerVis.visText(cost)).withStyle(AE_FONT).getString();
         float textScale = 0.55F;
         int textWidth = Math.round(font.width(text) * textScale);
         int textHeight = Math.round(font.lineHeight * textScale);
@@ -159,7 +169,8 @@ public class ScreenExtendedArcaneAssembler extends UpgradeableScreen<MenuExtende
         graphics.pose().pushPose();
         graphics.pose().translate(x, y, 300.0F);
         graphics.pose().scale(textScale, textScale, 1.0F);
-        graphics.drawString(font, text, 0, 0, 0xFFFFC04A, true);
+        // 不画阴影：AEBaseScreen 渲染样式文本时也不带阴影，两者字形观感才能对齐。
+        graphics.drawString(font, text, 0, 0, 0xFFFFC04A, false);
         graphics.pose().popPose();
     }
 
@@ -190,10 +201,13 @@ public class ScreenExtendedArcaneAssembler extends UpgradeableScreen<MenuExtende
      *
      * <p>数值由服务端算好随字段包同步，客户端不重复读装备槽——装备槽的物品包和字段包谁先到
      * 没有保证，自己算会出现「读数是上一 tick 的」这种闪动。</p>
+     *
+     * <p>走 AE 的文本覆盖通道（{@code setTextContent}）而不是直接改样式文档里的 Component：
+     * 覆盖内容只换内容，位置、缩放仍由样式文档决定；同时显式带上 AE 用的标准像素体，
+     * 否则会落到 Minecraft 默认字体，被高清字体资源包换掉。</p>
      */
     private void updateDiscountText() {
-        var text = getStyle().getText().get(DISCOUNT_TEXT);
-        if (text == null) {
+        if (getStyle().getText().get(DISCOUNT_TEXT) == null) {
             return;
         }
         int value = getMenu().gearDiscount;
@@ -201,7 +215,8 @@ public class ScreenExtendedArcaneAssembler extends UpgradeableScreen<MenuExtende
             return;
         }
         lastDiscount = value;
-        text.setText(Component.translatable(
-                "gui.thaumicenergistics_modern.extended_arcane_assembler.discount", value));
+        setTextContent(DISCOUNT_TEXT, Component.translatable(
+                "gui.thaumicenergistics_modern.extended_arcane_assembler.discount", value)
+                .withStyle(AE_FONT));
     }
 }

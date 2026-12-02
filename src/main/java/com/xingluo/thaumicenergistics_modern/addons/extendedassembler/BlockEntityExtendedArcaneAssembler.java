@@ -98,6 +98,10 @@ public class BlockEntityExtendedArcaneAssembler extends AENetworkedInvBlockEntit
     private final appeng.api.networking.security.IActionSource actionSource;
     private final int[] pullCooldown = new int[UNITS];
     /** Vis 补款失败后的重试间隔：网络长期缺血时不必每 tick 都去抽一次再退回。 */
+    /** 魔力访问卡周期充能计数：每 20 tick 把法杖补到容量上限，与合成状态无关。 */
+    private static final int CHARGE_INTERVAL = 20;
+    private int chargeTick;
+
     private final int[] payCooldown = new int[UNITS];
 
     private boolean isPowered;
@@ -304,6 +308,39 @@ public class BlockEntityExtendedArcaneAssembler extends AENetworkedInvBlockEntit
     }
 
     /**
+     * 周期充能：只要插了魔力访问卡、卡绑在输出端接口上，就按法杖容量把它补满，
+     * 不必等某一页走到结算。合成中的页仍会在 {@code complete} 里做一次同样的检查（幂等）。
+     */
+    private void chargeWandPeriodically() {
+        if (!hasVisCard()) {
+            return;
+        }
+        ItemStack wand = wandInv.getStackInSlot(0);
+        if (!(wand.getItem() instanceof ItemWand)) {
+            return;
+        }
+        boolean touched = false;
+        if (getLevel() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+            ItemStack card = TerminalAuraPayment.visCard(this);
+            PartVisInterface source = card.isEmpty()
+                    ? null
+                    : ItemVisConnectionCard.resolve(serverLevel, card);
+            if (source != null && source.isOutput()) {
+                ItemStack charged = drainFromVisInterface(source, wand);
+                if (charged != null) {
+                    wand = charged;
+                    touched = true;
+                }
+            }
+        }
+        touched |= fillFromNetworkStorage(wand);
+        if (touched) {
+            wandInv.setItemDirect(0, wand);
+            saveChanges();
+        }
+    }
+
+    /**
      * 把本页缺的那部分 Vis 充进法杖，两条来源依次尝试。
      *
      * <p><b>第一路，也是奥术合成终端那条链：</b>魔力访问卡不是一张「插上就自动从网络扣 Vis」的
@@ -336,8 +373,10 @@ public class BlockEntityExtendedArcaneAssembler extends AENetworkedInvBlockEntit
             PartVisInterface source = card.isEmpty()
                     ? null
                     : ItemVisConnectionCard.resolve(serverLevel, card);
-            if (source != null) {
-                ItemStack charged = drainFromVisInterface(source, wand, costs);
+            // 接口只在输出端才向网络供 vis（输出端才是从另一端拉料的那一头）。
+            // 绑到输入端时取不到任何 centivis，直接当作没绑定。
+            if (source != null && source.isOutput()) {
+                ItemStack charged = drainFromVisInterface(source, wand);
                 if (charged != null) {
                     wand = charged;
                     touched = true;
@@ -345,7 +384,7 @@ public class BlockEntityExtendedArcaneAssembler extends AENetworkedInvBlockEntit
             }
         }
         if (!wandCovers(wand, costs)) {
-            touched |= fillFromNetworkStorage(wand, costs);
+            touched |= fillFromNetworkStorage(wand);
         }
 
         // 法杖是普通物品，改完数据组件后要显式写回并落盘。
@@ -363,15 +402,18 @@ public class BlockEntityExtendedArcaneAssembler extends AENetworkedInvBlockEntit
      * <p>改的是法杖的<b>副本</b>：事务提交成功才把它交回去。接口那头的灵气扣减在未提交时会随
      * 事务回滚，若这边直接改原杖，一旦提交失败就会白白多出一份 Vis。</p>
      *
+     * <p>每个要素充到法杖自身的容量上限为止，不另设额度：法杖能装多少，接口就给多少；
+     * 接口供不上的部分留给下一 tick 继续补。</p>
+     *
      * @return 充过气的法杖副本；一个要素都没取到时返回 {@code null}，原杖保持不变
      */
-    private static @Nullable ItemStack drainFromVisInterface(PartVisInterface source, ItemStack wand, int[] costs) {
+    private static @Nullable ItemStack drainFromVisInterface(PartVisInterface source, ItemStack wand) {
         ItemStack copy = wand.copy();
         boolean any = false;
         try (Transaction tx = Transaction.openRoot()) {
             for (int i = 0; i < ExtendedAssemblerVis.PRIMAL_COUNT; i++) {
                 var aspect = TTAspects.PRIMALS.get(i);
-                int deficit = costs[i] - WandVisHelper.getVis(copy, aspect);
+                int deficit = WandVisHelper.getMaxVis(copy) - WandVisHelper.getVis(copy, aspect);
                 if (deficit <= 0) {
                     continue;
                 }
@@ -389,19 +431,17 @@ public class BlockEntityExtendedArcaneAssembler extends AENetworkedInvBlockEntit
         return any ? copy : null;
     }
 
-    /** 从 ME 网络里的灵气存储抽 centivis 补差额，抽到多少算多少。 */
-    private boolean fillFromNetworkStorage(ItemStack wand, int[] costs) {
+    /** 从 ME 网络里的灵气存储抽 centivis 补差额，同样充到法杖容量上限。 */
+    private boolean fillFromNetworkStorage(ItemStack wand) {
         MEStorage storage = networkStorage();
         if (storage == null) {
             return false;
         }
         boolean any = false;
+        int max = WandVisHelper.getMaxVis(wand);
         for (int i = 0; i < ExtendedAssemblerVis.PRIMAL_COUNT; i++) {
-            if (costs[i] <= 0) {
-                continue;
-            }
             var aspect = TTAspects.PRIMALS.get(i);
-            int deficit = costs[i] - WandVisHelper.getVis(wand, aspect);
+            int deficit = max - WandVisHelper.getVis(wand, aspect);
             if (deficit <= 0) {
                 continue;
             }
@@ -459,7 +499,26 @@ public class BlockEntityExtendedArcaneAssembler extends AENetworkedInvBlockEntit
             unit.recalculatePlan(getLevel());
         }
         updateSleepiness();
-        return new TickingRequest(1, 1, !anyAwake());
+        // 插了魔力访问卡且法杖没满时不能睡：周期充能挂在 tick 回调上，睡了就永远补不了。
+        return new TickingRequest(1, 1, !anyAwake() && !wantsCharging());
+    }
+
+    /** 卡已插、杖未满 → 需要持续 tick 才能周期充能。 */
+    private boolean wantsCharging() {
+        if (!hasVisCard()) {
+            return false;
+        }
+        ItemStack wand = wandInv.getStackInSlot(0);
+        if (!(wand.getItem() instanceof ItemWand)) {
+            return false;
+        }
+        int max = WandVisHelper.getMaxVis(wand);
+        for (var aspect : TTAspects.PRIMALS) {
+            if (WandVisHelper.getVis(wand, aspect) < max) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private boolean anyAwake() {
@@ -553,6 +612,11 @@ public class BlockEntityExtendedArcaneAssembler extends AENetworkedInvBlockEntit
         }
         // 每 tick 比一次「要展示的产物」：变了才发方块更新包，8 页满速时也不会刷包。
         refreshVisualState();
+        // 魔力访问卡不再跟合成状态绑定：没在跑单时也照样本 Tick 周期把法杖补满。
+        if (++chargeTick >= CHARGE_INTERVAL) {
+            chargeTick = 0;
+            chargeWandPeriodically();
+        }
         return running ? TickRateModulation.FASTER : TickRateModulation.SLEEP;
     }
 

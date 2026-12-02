@@ -2,11 +2,11 @@
   "category": "thaumicenergistics_modern:thaumicenergistics_modern",
   "name": "tc.research_name.VISEMITTER",
   "parents": [
-    "thaumicenergistics_modern:vis_storage_1k",
+    "thaumicenergistics_modern:vis_receiver",
     "~thaumicenergistics_ce:essentia_level_emitter"
   ],
-  "column": 1,
-  "row": 4,
+  "column": 2,
+  "row": 2,
   "meta": [
     "round"
   ],

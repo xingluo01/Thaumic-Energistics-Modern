@@ -34,7 +34,7 @@
       "type": "neoforge:components"
     },
     "M": {
-      "item": "ae2:item_p2p_tunnel"
+      "item": "ae2:quartz_fiber"
     },
     "D": {
       "item": "thaumicenergistics_ce:diffusion_core"
