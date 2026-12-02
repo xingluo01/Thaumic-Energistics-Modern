@@ -1,0 +1,13 @@
+{
+    DataVersion: 3955,
+    size: [5, 1, 1],
+    data: [
+        {pos: [0, 0, 0], state: "ae2:cable_bus{light_level:9,waterlogged:false}", nbt: {id: "ae2:cable_bus", north: {id: "thaumicenergistics_modern:vis_emitter", spin: 0b}, visual: {}}},
+        {pos: [2, 0, 0], state: "ae2:cable_bus{light_level:9,waterlogged:false}", nbt: {id: "ae2:cable_bus", north: {id: "thaumicenergistics_modern:vis_collector", spin: 0b}, visual: {}}},
+        {pos: [4, 0, 0], state: "ae2:cable_bus{light_level:9,waterlogged:false}", nbt: {id: "ae2:cable_bus", north: {id: "thaumicenergistics_modern:vis_receiver", spin: 0b}, visual: {}}}
+    ],
+    entities: [],
+    palette: [
+        "ae2:cable_bus{light_level:9,waterlogged:false}"
+    ]
+}

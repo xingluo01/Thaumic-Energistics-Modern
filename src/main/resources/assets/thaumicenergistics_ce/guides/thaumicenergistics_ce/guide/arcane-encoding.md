@@ -2,12 +2,11 @@
 navigation:
   title: Arcane Encoding
   position: 10
-  parent: thaumicenergistics_ce:modern-index.md
+  parent: modern-index.md
   icon: thaumicenergistics_modern:wireless_arcane_encoding_terminal
 item_ids:
 - thaumicenergistics_modern:arcane_encoding_terminal
 - thaumicenergistics_modern:wireless_arcane_encoding_terminal
-- thaumicenergistics_ce:knowledge_core
 ---
 
 # Arcane Encoding

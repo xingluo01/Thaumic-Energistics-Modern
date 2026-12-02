@@ -2,7 +2,7 @@
 navigation:
   title: 拓展奧術裝配室
   position: 20
-  parent: thaumicenergistics_ce:modern-index.md
+  parent: modern-index.md
   icon: thaumicenergistics_modern:extended_arcane_assembler
 item_ids:
 - thaumicenergistics_modern:extended_arcane_assembler
@@ -11,22 +11,22 @@ item_ids:
 
 # 拓展奧術裝配室
 
-<ItemLink id="thaumicenergistics_modern:extended_arcane_assembler" /> 只做奧術配方。樣板必須是在編碼終端上寫出的奧術合成樣板，普通合成台樣板會被整單拒收。
+<ItemLink id="thaumicenergistics_modern:extended_arcane_assembler" /> 只跑奧術配方。放進去的必須是奧術合成樣板，普通合成樣板整單拒絕。
 
-## 一頁一條產線
+## 八頁並行
 
-8 套合成格收在同一個方塊裡，用左上角的箭頭翻頁。每頁有自己的 9 格合成區、樣板槽和產物槽；翻頁只換你看得見的那一套，看不見的頁照常開工，所以一臺機器同時跑 8 個任務。四件裝備和那根法杖由 8 頁共用。
+每一頁各有自己的九格合成、樣板槽與產物槽。左上角的箭頭翻頁，沒翻到的頁照常運行，所以一個方塊同時跑八單。四個裝備槽與法杖槽由八頁共用。
 
 ## 六個元始格
 
-合成區左右各 3 格：左列由上而下是風、火、水，右列由上而下是地、秩序、混沌。它們只顯示本次要花掉的元始量，手放進去一律不收——真正的帳記在法杖裡。一顆元始晶體折兩點 Vis，基礎 Vis 由六種要素均分。
+合成區左右各三格。它們只顯示這一單要花多少，手工放進去的材料不會被消耗，真正的消耗由法杖支付。一顆元始晶體按 2 vis 計，基礎 vis 六等分到六個要素上。
 
-## 裝備與法杖
+## 裝備槽與法杖槽
 
-上方 4 格按部位放頭盔、胸甲、護腿、靴子，不要求裝備帶 Vis 減免；沒減免就記 0%，減免逐件相加，與穿在身上時算法一致。
+四個裝備槽按部位收頭盔、胸甲、護腿與靴子。沒有減免的裝備按 0% 計。
 
-法杖槽幹三件事：暫存本次要付的元始與 Vis、按杖端與聚焦給出倍率、再疊加法杖自己的減免。倍率最低不會低於一成。
+法杖槽同時做三件事：暫存這一單要付的元始與 vis，按杖端與聚焦提供倍率，並計入自身的減免。
 
-右側升級欄 6 個卡槽，加速卡與魔力訪問卡同排，前者最多 5 張，後者 1 張。
+右側六個升級槽同時收加速卡與魔力訪問卡：加速卡最多五張，訪問卡一張。
 
-下一頁：[支付與供料](extended-arcane-assembler-payment.md)。
+下一章：[支付與供應](extended-arcane-assembler-payment.md)。

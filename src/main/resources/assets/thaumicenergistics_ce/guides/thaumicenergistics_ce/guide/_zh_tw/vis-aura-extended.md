@@ -2,25 +2,20 @@
 navigation:
   title: 拓展靈氣部件
   position: 45
-  parent: thaumicenergistics_ce:modern-index.md
+  parent: modern-index.md
   icon: thaumicenergistics_modern:extended_vis_emitter
 item_ids:
 - thaumicenergistics_modern:extended_vis_emitter
 - thaumicenergistics_modern:extended_vis_collector
-- thaumaturge:arcane_workbench_charger
 ---
 
 # 拓展靈氣部件
 
-<ItemLink id="thaumicenergistics_modern:extended_vis_emitter" /> 與 <ItemLink id="thaumicenergistics_modern:extended_vis_collector" /> 用的是與普通版同一套閾值，只改了兩處。
+<ItemLink id="thaumicenergistics_modern:extended_vis_emitter" /> 與 <ItemLink id="thaumicenergistics_modern:extended_vis_collector" /> 的百分比設定與普通版相同，差異只有兩點。
 
-## 改了什麼
+## 差異
 
-- 比對從二十刻提到五刻，一秒裡幹四倍的活。
-- 作用範圍從腳下那一塊擴到以自身為中心的九個區塊。
+- 每 5 刻讀一次靈氣，普通版是 20 刻。
+- 覆蓋部件周圍九塊地：自身所在區塊加八個鄰塊。每個區塊按自己的原有水平平衡，所以架在森林與沙漠交界上的部件會分別拉平兩側，而不是取平均。
 
-九個區塊各自比對自己的基準靈氣量，所以架在林地和沙漠交界處時，兩邊分開補齊，不取平均。未載入的區塊直接跳過，不會為了搬運把它強行載入。
-
-## 代價
-
-兩者的配方都在普通版旁邊加一枚 <ItemLink id="thaumaturge:arcane_workbench_charger" />，再壓一枚處理器。那臺充能器在方塊形態下餵的是工作臺，裝進部件之後餵的就是網路裡的靈氣。
+未載入的區塊直接跳過，不會按需載入。

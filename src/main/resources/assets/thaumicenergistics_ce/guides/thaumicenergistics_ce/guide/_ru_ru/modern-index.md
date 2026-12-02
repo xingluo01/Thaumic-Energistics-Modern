@@ -2,7 +2,6 @@
 navigation:
   title: Thaumic Energistics Modern
   position: 90
-  parent: thaumicenergistics_ce:index.md
 icon: thaumicenergistics_modern:arcane_encoding_terminal
 ---
 
@@ -17,3 +16,5 @@ icon: thaumicenergistics_modern:arcane_encoding_terminal
 - [Ступени хранения](vis-storage-tiers.md) - десять ячеек одной таблицей.
 - [Части vis и ауры](vis-aura.md) - излучатель, сборщик, приёмник.
 - [Расширенные части vis](vis-aura-extended.md) - вчетверо быстрее и на девять чанков.
+
+<SubPages />

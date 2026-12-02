@@ -2,7 +2,6 @@
 navigation:
   title: Thaumic Energistics Modern
   position: 90
-  parent: thaumicenergistics_ce:index.md
 icon: thaumicenergistics_modern:arcane_encoding_terminal
 ---
 
@@ -12,8 +11,10 @@ An add-on to Thaumic Energistics CE. It adds an arcane encoding terminal, an eig
 
 - [Arcane Encoding](arcane-encoding.md) - write arcane recipes into a Knowledge Core.
 - [Extended Arcane Assembler](extended-arcane-assembler.md) - eight jobs in one block.
-- [Payment and Feeding](extended-arcane-assembler-payment.md) - the Vis Connection Card, and how a page pays.
+- [Payment and Supply](extended-arcane-assembler-payment.md) - the Vis Connection Card, and how a page pays.
 - [Vis Storage](vis-storage.md) - keep aura in the network as stock.
 - [Storage Tiers](vis-storage-tiers.md) - the ten cells at a glance.
 - [Vis and Aura Parts](vis-aura.md) - emitter, collector, receiver.
 - [Extended Vis Parts](vis-aura-extended.md) - four times the speed, nine chunks of reach.
+
+<SubPages />

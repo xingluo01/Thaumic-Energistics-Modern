@@ -2,7 +2,6 @@
 navigation:
   title: 神秘能源現代
   position: 90
-  parent: thaumicenergistics_ce:index.md
 icon: thaumicenergistics_modern:arcane_encoding_terminal
 ---
 
@@ -12,8 +11,10 @@ icon: thaumicenergistics_modern:arcane_encoding_terminal
 
 - [奧術編碼](arcane-encoding.md)：把奧術配方寫進知識核心。
 - [拓展奧術裝配室](extended-arcane-assembler.md)：一個方塊跑八單。
-- [支付與供料](extended-arcane-assembler-payment.md)：魔力訪問卡怎麼綁，帳單什麼時候結。
+- [支付與供應](extended-arcane-assembler-payment.md)：魔力訪問卡怎麼綁，消耗什麼時候結。
 - [靈氣存儲](vis-storage.md)：把靈氣當成庫存存著。
-- [存儲檔位](vis-storage-tiers.md)：十個元件一表看完。
+- [存儲檔位](vis-storage-tiers.md)：十檔元件一覽。
 - [靈氣與光環部件](vis-aura.md)：釋放器、汲取器、接收器。
-- [拓展靈氣部件](vis-aura-extended.md)：四倍速度，九塊地一網打盡。
+- [拓展靈氣部件](vis-aura-extended.md)：四倍速度，覆蓋九塊地。
+
+<SubPages />
