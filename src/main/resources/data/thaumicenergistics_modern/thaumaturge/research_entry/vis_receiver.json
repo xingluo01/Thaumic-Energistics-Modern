@@ -2,12 +2,12 @@
   "category": "thaumicenergistics_modern:thaumicenergistics_modern",
   "name": "tc.research_name.VISRECEIVER",
   "parents": [
-    "thaumicenergistics_modern:vis_storage_1k",
-    "~thaumicenergistics_ce:vis_interface",
-    "~thaumaturge:vis_relay"
+    "thaumicenergistics_modern:arcane_encoding_terminal",
+    "~thaumaturge:vis_relay",
+    "~thaumaturge:node_transducer"
   ],
-  "column": 1,
-  "row": 2,
+  "column": -1,
+  "row": 3,
   "meta": [
     "round"
   ],
@@ -26,45 +26,35 @@
         {
           "type": "observation",
           "category": "thaumicenergistics_modern:thaumicenergistics_modern",
-          "amount": 2
+          "amount": 1
         }
       ],
-      "obtain": [
+      "craft": [
         {
           "items": [
-            "thaumicenergistics_ce:diffusion_core"
+            "thaumaturge:vis_relay"
           ],
           "amount": 1
         }
-      ]
-    },
-    {
-      "text": "tc.research_text.VISRECEIVER.stage.2",
+      ],
       "recipes": [
         "thaumicenergistics_modern:vis_receiver"
-      ],
-      "knowledge": [
-        {
-          "type": "observation",
-          "category": "thaumicenergistics_modern:thaumicenergistics_modern",
-          "amount": 1
-        }
       ]
     }
   ],
   "note_aspects": [
     {
       "aspect": "thaumaturge:auram",
-      "amount": 3
-    },
-    {
-      "aspect": "thaumaturge:permutatio",
       "amount": 2
     },
     {
-      "aspect": "thaumaturge:machina",
+      "aspect": "thaumaturge:instrumentum",
+      "amount": 1
+    },
+    {
+      "aspect": "thaumaturge:permutatio",
       "amount": 1
     }
   ],
-  "complexity": 3
+  "complexity": 1
 }

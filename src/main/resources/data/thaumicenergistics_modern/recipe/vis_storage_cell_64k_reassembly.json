@@ -1,0 +1,29 @@
+{
+  "type": "thaumaturge:arcane_workbench_shapeless",
+  "research": {
+    "entry": "thaumicenergistics_modern:vis_storage_64k"
+  },
+  "result": {
+    "id": "thaumicenergistics_modern:vis_storage_cell_64k",
+    "count": 1
+  },
+  "crystals": [
+    {
+      "aspect": "thaumaturge:aqua",
+      "amount": 1
+    },
+    {
+      "aspect": "thaumaturge:ordo",
+      "amount": 1
+    }
+  ],
+  "ingredients": [
+    {
+      "item": "thaumicenergistics_modern:vis_storage_housing"
+    },
+    {
+      "item": "thaumicenergistics_modern:vis_storage_component_64k"
+    }
+  ],
+  "vis": 80
+}

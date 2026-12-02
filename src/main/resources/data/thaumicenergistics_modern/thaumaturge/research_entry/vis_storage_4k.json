@@ -4,8 +4,8 @@
   "parents": [
     "thaumicenergistics_modern:vis_storage_1k"
   ],
-  "column": 2,
-  "row": 3,
+  "column": 3,
+  "row": 5,
   "meta": [
     "round"
   ],
@@ -16,32 +16,37 @@
   "stages": [
     {
       "text": "tc.research_text.VISSTORAGE4K.stage.1",
-      "required_knowledge": [
-        {
-          "type": "theory",
-          "category": "thaumicenergistics_modern:thaumicenergistics_modern",
-          "amount": 1
-        },
+      "recipes": [
+        "thaumicenergistics_modern:vis_storage_component_4k"
+      ],
+      "knowledge": [
         {
           "type": "observation",
           "category": "thaumicenergistics_modern:thaumicenergistics_modern",
           "amount": 1
         }
       ],
-      "obtain": [
+      "craft": [
         {
           "items": [
-            "thaumicenergistics_ce:mystic_processor"
+            "thaumicenergistics_modern:vis_storage_component_1k"
           ],
-          "amount": 1
+          "amount": 3
         }
       ]
     },
     {
       "text": "tc.research_text.VISSTORAGE4K.stage.2",
       "recipes": [
-        "thaumicenergistics_modern:vis_storage_component_4k",
         "thaumicenergistics_modern:vis_storage_cell_4k"
+      ],
+      "craft": [
+        {
+          "items": [
+            "thaumicenergistics_modern:vis_storage_component_4k"
+          ],
+          "amount": 1
+        }
       ],
       "knowledge": [
         {
@@ -59,7 +64,7 @@
     },
     {
       "aspect": "thaumaturge:aer",
-      "amount": 1
+      "amount": 2
     },
     {
       "aspect": "thaumaturge:vitreus",

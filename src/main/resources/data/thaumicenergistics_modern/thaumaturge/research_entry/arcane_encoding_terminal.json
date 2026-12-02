@@ -6,12 +6,13 @@
     "~thaumaturge:base_auromancy"
   ],
   "column": 1,
-  "row": 0,
+  "row": 1,
   "meta": [
     "round"
   ],
   "icons": [
-    "thaumicenergistics_modern:arcane_encoding_terminal"
+    "thaumicenergistics_modern:arcane_encoding_terminal",
+    "thaumicenergistics_modern:wireless_arcane_encoding_terminal"
   ],
   "stages": [
     {
@@ -35,12 +36,15 @@
           ],
           "amount": 2
         }
+      ],
+      "recipes": [
+        "thaumicenergistics_modern:arcane_encoding_terminal"
       ]
     },
     {
       "text": "tc.research_text.ARCANEENCODINGTERMINAL.stage.2",
       "recipes": [
-        "thaumicenergistics_modern:arcane_encoding_terminal"
+        "thaumicenergistics_modern:wireless_arcane_encoding_terminal"
       ],
       "knowledge": [
         {

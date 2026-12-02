@@ -9,13 +9,18 @@
   },
   "crystals": [
     {
-      "aspect": "thaumaturge:ordo"
+      "aspect": "thaumaturge:aqua",
+      "amount": 1
+    },
+    {
+      "aspect": "thaumaturge:ordo",
+      "amount": 1
     }
   ],
   "pattern": [
     "aba",
     "bcb",
-    "ddd"
+    "ded"
   ],
   "key": {
     "a": {
@@ -29,7 +34,10 @@
     },
     "d": {
       "item": "thaumaturge:ingot_thaumium"
+    },
+    "e": {
+      "item": "thaumaturge:ingot_brass"
     }
   },
-  "vis": 50
+  "vis": 80
 }

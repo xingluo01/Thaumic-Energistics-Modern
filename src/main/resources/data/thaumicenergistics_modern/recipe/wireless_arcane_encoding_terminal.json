@@ -1,15 +1,19 @@
 {
   "type": "thaumaturge:arcane_workbench_shapeless",
   "research": {
-    "entry": "thaumicenergistics_modern:wireless_arcane_encoding_terminal"
+    "entry": "thaumicenergistics_modern:arcane_encoding_terminal"
   },
   "result": {
     "id": "thaumicenergistics_modern:wireless_arcane_encoding_terminal",
     "count": 1
   },
   "crystals": [
-    { "aspect": "thaumaturge:aer" },
-    { "aspect": "thaumaturge:ordo" }
+    {
+      "aspect": "thaumaturge:aer"
+    },
+    {
+      "aspect": "thaumaturge:ordo"
+    }
   ],
   "ingredients": [
     {

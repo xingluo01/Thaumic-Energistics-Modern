@@ -7,24 +7,30 @@
     "id": "thaumicenergistics_modern:vis_storage_component_1k",
     "count": 1
   },
-  "crystals": [],
+  "crystals": [
+    {
+      "aspect": "thaumaturge:aer",
+      "amount": 1
+    },
+    {
+      "aspect": "thaumaturge:terra",
+      "amount": 1
+    }
+  ],
   "pattern": [
-    "WCW",
-    "EPE",
-    "W W"
+    "aba",
+    "bcb",
+    "aba"
   ],
   "key": {
-    "E": {
-      "tag": "thaumaturge:vis_crystals"
+    "a": {
+      "item": "minecraft:redstone"
     },
-    "W": {
-      "item": "thaumicenergistics_ce:mystic_crystal"
+    "b": {
+      "item": "thaumaturge:amber"
     },
-    "P": {
+    "c": {
       "item": "ae2:logic_processor"
-    },
-    "C": {
-      "item": "thaumicenergistics_ce:mystic_processor"
     }
   },
   "vis": 30

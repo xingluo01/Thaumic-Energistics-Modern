@@ -3,6 +3,9 @@ package com.xingluo.thaumicenergistics_modern.addons.visstorage;
 import appeng.api.parts.PartModels;
 import appeng.api.stacks.AEKeyType;
 import appeng.api.stacks.AEKeyTypes;
+import appeng.api.upgrades.Upgrades;
+import appeng.core.definitions.AEItems;
+import appeng.core.localization.GuiText;
 import appeng.items.parts.PartItem;
 import appeng.items.storage.BasicStorageCell;
 import appeng.menu.implementations.MenuTypeBuilder;
@@ -23,6 +26,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.Item;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -58,6 +62,13 @@ public final class VisStorageAddon {
 
     public static final Map<String, DeferredItem<Item>> CELLS = new LinkedHashMap<>();
     public static final Map<String, DeferredItem<Item>> COMPONENTS = new LinkedHashMap<>();
+
+    /**
+     * 存储元件的外壳。十档共用同一个，与 AE2 的 {@code item_cell_housing} 同位。
+     * 拆解时与组件一起退回，重组时两者拼回元件。
+     */
+    public static final DeferredItem<Item> VIS_STORAGE_HOUSING = ITEMS.registerItem(
+            "vis_storage_housing", Item::new, new Item.Properties());
 
     public static final DeferredItem<PartItem<VisEmitterPart>> VIS_EMITTER = ITEMS.registerItem(
             "vis_emitter",
@@ -135,7 +146,25 @@ public final class VisStorageAddon {
         ITEMS.register(bus);
         MENUS.register(bus);
         bus.addListener(VisStorageAddon::onRegisterKeyTypes);
+        bus.addListener(VisStorageAddon::onCommonSetup);
         VisReceiverTooltips.register();
+    }
+
+    /**
+     * 存储元件能插的升级卡由 AE2 逐物品登记，未登记的卡会被升级槽直接拒收。
+     * 这里照 AE2 给流体元件登记的那三张卡：灵气只有一种 key，反向与均分卡插上去也不改变行为，
+     * 真正起作用的是虚空卡（元件满时丢弃多出来的灵气）。
+     */
+    private static void onCommonSetup(FMLCommonSetupEvent event) {
+        event.enqueueWork(() -> {
+            // group 是升级槽里显示的组名，复用 AE2 已有的「Storage Cells」翻译，不新造 key。
+            String group = GuiText.StorageCells.getTranslationKey();
+            for (DeferredItem<Item> cell : CELLS.values()) {
+                Upgrades.add(AEItems.INVERTER_CARD, cell.get(), 1, group);
+                Upgrades.add(AEItems.EQUAL_DISTRIBUTION_CARD, cell.get(), 1, group);
+                Upgrades.add(AEItems.VOID_CARD, cell.get(), 1, group);
+            }
+        });
     }
 
     /** AE2 的 Key 类型注册表在 RegisterEvent 阶段开放。 */

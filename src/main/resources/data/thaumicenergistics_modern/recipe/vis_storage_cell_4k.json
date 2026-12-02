@@ -9,13 +9,18 @@
   },
   "crystals": [
     {
-      "aspect": "thaumaturge:ordo"
+      "aspect": "thaumaturge:aer",
+      "amount": 1
+    },
+    {
+      "aspect": "thaumaturge:ignis",
+      "amount": 1
     }
   ],
   "pattern": [
     "aba",
     "bcb",
-    "ddd"
+    "ded"
   ],
   "key": {
     "a": {
@@ -29,6 +34,9 @@
     },
     "d": {
       "item": "thaumaturge:ingot_thaumium"
+    },
+    "e": {
+      "item": "thaumaturge:ingot_brass"
     }
   },
   "vis": 30

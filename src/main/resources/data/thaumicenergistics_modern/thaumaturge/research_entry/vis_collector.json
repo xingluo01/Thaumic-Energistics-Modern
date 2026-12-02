@@ -2,16 +2,17 @@
   "category": "thaumicenergistics_modern:thaumicenergistics_modern",
   "name": "tc.research_name.VISCOLLECTOR",
   "parents": [
-    "thaumicenergistics_modern:vis_emitter",
-    "~thaumaturge:nodes"
+    "thaumicenergistics_modern:arcane_encoding_terminal",
+    "~thaumaturge:node_transducer"
   ],
-  "column": 3,
-  "row": 2,
+  "column": -5,
+  "row": 3,
   "meta": [
     "round"
   ],
   "icons": [
-    "thaumicenergistics_modern:vis_collector"
+    "thaumicenergistics_modern:vis_collector",
+    "thaumicenergistics_modern:extended_vis_collector"
   ],
   "stages": [
     {
@@ -25,22 +26,25 @@
         {
           "type": "observation",
           "category": "thaumicenergistics_modern:thaumicenergistics_modern",
-          "amount": 2
+          "amount": 1
         }
       ],
-      "obtain": [
+      "craft": [
         {
           "items": [
-            "thaumaturge:amulet_vis"
+            "thaumaturge:vis_battery"
           ],
           "amount": 1
         }
+      ],
+      "recipes": [
+        "thaumicenergistics_modern:vis_collector"
       ]
     },
     {
       "text": "tc.research_text.VISCOLLECTOR.stage.2",
       "recipes": [
-        "thaumicenergistics_modern:vis_collector"
+        "thaumicenergistics_modern:extended_vis_collector"
       ],
       "knowledge": [
         {
@@ -54,14 +58,14 @@
   "note_aspects": [
     {
       "aspect": "thaumaturge:auram",
-      "amount": 3
+      "amount": 2
     },
     {
-      "aspect": "thaumaturge:aer",
+      "aspect": "thaumaturge:perditio",
       "amount": 1
     },
     {
-      "aspect": "thaumaturge:machina",
+      "aspect": "thaumaturge:instrumentum",
       "amount": 1
     }
   ],

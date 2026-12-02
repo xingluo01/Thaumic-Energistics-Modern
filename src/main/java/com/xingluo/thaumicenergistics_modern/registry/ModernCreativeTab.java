@@ -27,6 +27,7 @@ public final class ModernCreativeTab {
                         output.accept(ArcaneEncodingAddon.WIRELESS_ITEM.get());
                         VisStorageAddon.CELLS.values().forEach(cell -> output.accept(cell.get()));
                         VisStorageAddon.COMPONENTS.values().forEach(component -> output.accept(component.get()));
+                        output.accept(VisStorageAddon.VIS_STORAGE_HOUSING.get());
                         output.accept(VisStorageAddon.VIS_EMITTER.get());
                         output.accept(VisStorageAddon.VIS_COLLECTOR.get());
                         output.accept(VisStorageAddon.VIS_RECEIVER.get());

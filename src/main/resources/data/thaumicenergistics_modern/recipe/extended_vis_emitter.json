@@ -1,7 +1,7 @@
 {
   "type": "thaumaturge:arcane_workbench_shaped",
   "research": {
-    "entry": "thaumicenergistics_modern:extended_vis_emitter"
+    "entry": "thaumicenergistics_modern:vis_emitter"
   },
   "result": {
     "id": "thaumicenergistics_modern:extended_vis_emitter",

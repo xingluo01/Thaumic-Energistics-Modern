@@ -1,0 +1,45 @@
+{
+  "type": "thaumaturge:arcane_workbench_shapeless",
+  "research": {
+    "entry": "thaumicenergistics_modern:vis_storage_1m"
+  },
+  "result": {
+    "id": "thaumicenergistics_modern:vis_storage_cell_1m",
+    "count": 1
+  },
+  "crystals": [
+    {
+      "aspect": "thaumaturge:aer",
+      "amount": 1
+    },
+    {
+      "aspect": "thaumaturge:aqua",
+      "amount": 1
+    },
+    {
+      "aspect": "thaumaturge:ignis",
+      "amount": 1
+    },
+    {
+      "aspect": "thaumaturge:ordo",
+      "amount": 1
+    },
+    {
+      "aspect": "thaumaturge:perditio",
+      "amount": 1
+    },
+    {
+      "aspect": "thaumaturge:terra",
+      "amount": 1
+    }
+  ],
+  "ingredients": [
+    {
+      "item": "thaumicenergistics_modern:vis_storage_housing"
+    },
+    {
+      "item": "thaumicenergistics_modern:vis_storage_component_1m"
+    }
+  ],
+  "vis": 150
+}

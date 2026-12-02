@@ -1,0 +1,14 @@
+{
+  "type": "ae2:storage_cell_disassembly",
+  "cell": "thaumicenergistics_modern:vis_storage_cell_64k",
+  "cell_disassembly_items": [
+    {
+      "count": 1,
+      "id": "thaumicenergistics_modern:vis_storage_housing"
+    },
+    {
+      "count": 1,
+      "id": "thaumicenergistics_modern:vis_storage_component_64k"
+    }
+  ]
+}

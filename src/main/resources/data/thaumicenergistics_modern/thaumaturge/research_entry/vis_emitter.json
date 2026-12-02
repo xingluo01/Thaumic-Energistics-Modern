@@ -2,16 +2,17 @@
   "category": "thaumicenergistics_modern:thaumicenergistics_modern",
   "name": "tc.research_name.VISEMITTER",
   "parents": [
-    "thaumicenergistics_modern:vis_receiver",
-    "~thaumicenergistics_ce:essentia_level_emitter"
+    "thaumicenergistics_modern:arcane_encoding_terminal",
+    "~thaumaturge:nodes"
   ],
-  "column": 2,
-  "row": 2,
+  "column": -3,
+  "row": 3,
   "meta": [
     "round"
   ],
   "icons": [
-    "thaumicenergistics_modern:vis_emitter"
+    "thaumicenergistics_modern:vis_emitter",
+    "thaumicenergistics_modern:extended_vis_emitter"
   ],
   "stages": [
     {
@@ -25,22 +26,25 @@
         {
           "type": "observation",
           "category": "thaumicenergistics_modern:thaumicenergistics_modern",
-          "amount": 2
-        }
-      ],
-      "obtain": [
-        {
-          "items": [
-            "thaumicenergistics_ce:mystic_processor"
-          ],
           "amount": 1
         }
+      ],
+      "craft": [
+        {
+          "items": [
+            "thaumaturge:nitor_white"
+          ],
+          "amount": 4
+        }
+      ],
+      "recipes": [
+        "thaumicenergistics_modern:vis_emitter"
       ]
     },
     {
       "text": "tc.research_text.VISEMITTER.stage.2",
       "recipes": [
-        "thaumicenergistics_modern:vis_emitter"
+        "thaumicenergistics_modern:extended_vis_emitter"
       ],
       "knowledge": [
         {
@@ -61,7 +65,7 @@
       "amount": 1
     },
     {
-      "aspect": "thaumaturge:machina",
+      "aspect": "thaumaturge:instrumentum",
       "amount": 1
     }
   ],

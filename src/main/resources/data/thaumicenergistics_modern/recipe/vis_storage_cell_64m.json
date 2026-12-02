@@ -9,13 +9,34 @@
   },
   "crystals": [
     {
-      "aspect": "thaumaturge:aer"
+      "aspect": "thaumaturge:aer",
+      "amount": 2
+    },
+    {
+      "aspect": "thaumaturge:aqua",
+      "amount": 2
+    },
+    {
+      "aspect": "thaumaturge:ignis",
+      "amount": 2
+    },
+    {
+      "aspect": "thaumaturge:ordo",
+      "amount": 2
+    },
+    {
+      "aspect": "thaumaturge:perditio",
+      "amount": 2
+    },
+    {
+      "aspect": "thaumaturge:terra",
+      "amount": 2
     }
   ],
   "pattern": [
     "aba",
     "bcb",
-    "ddd"
+    "ded"
   ],
   "key": {
     "a": {
@@ -29,7 +50,10 @@
     },
     "d": {
       "item": "thaumaturge:ingot_thaumium"
+    },
+    "e": {
+      "item": "thaumaturge:ingot_brass"
     }
   },
-  "vis": 150
+  "vis": 300
 }

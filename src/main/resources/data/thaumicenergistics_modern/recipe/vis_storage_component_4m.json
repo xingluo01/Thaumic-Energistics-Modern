@@ -7,25 +7,50 @@
     "id": "thaumicenergistics_modern:vis_storage_component_4m",
     "count": 1
   },
-  "crystals": [],
+  "crystals": [
+    {
+      "aspect": "thaumaturge:aer",
+      "amount": 3
+    },
+    {
+      "aspect": "thaumaturge:aqua",
+      "amount": 3
+    },
+    {
+      "aspect": "thaumaturge:ignis",
+      "amount": 3
+    },
+    {
+      "aspect": "thaumaturge:ordo",
+      "amount": 3
+    },
+    {
+      "aspect": "thaumaturge:perditio",
+      "amount": 3
+    },
+    {
+      "aspect": "thaumaturge:terra",
+      "amount": 3
+    }
+  ],
   "pattern": [
-    "WCW",
-    "EPE",
-    "W W"
+    "aba",
+    "cdc",
+    "aca"
   ],
   "key": {
-    "E": {
-      "tag": "thaumaturge:vis_crystals"
+    "a": {
+      "item": "thaumaturge:vis_battery"
     },
-    "W": {
-      "item": "thaumicenergistics_ce:mystic_crystal"
+    "b": {
+      "item": "ae2:calculation_processor"
     },
-    "P": {
-      "item": "ae2:engineering_processor"
-    },
-    "C": {
+    "c": {
       "item": "thaumicenergistics_modern:vis_storage_component_1m"
+    },
+    "d": {
+      "item": "ae2:quartz_glass"
     }
   },
-  "vis": 120
+  "vis": 500
 }

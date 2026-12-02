@@ -1,7 +1,7 @@
 {
   "type": "thaumaturge:arcane_workbench_shaped",
   "research": {
-    "entry": "thaumicenergistics_modern:extended_vis_collector"
+    "entry": "thaumicenergistics_modern:vis_collector"
   },
   "result": {
     "id": "thaumicenergistics_modern:extended_vis_collector",

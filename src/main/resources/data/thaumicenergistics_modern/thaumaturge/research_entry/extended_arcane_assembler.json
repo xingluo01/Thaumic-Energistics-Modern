@@ -2,11 +2,11 @@
   "category": "thaumicenergistics_modern:thaumicenergistics_modern",
   "name": "tc.research_name.EXTENDEDARCANEASSEMBLER",
   "parents": [
-    "thaumicenergistics_ce:arcane_assembler",
-    "~thaumaturge:base_auromancy"
+    "thaumicenergistics_modern:arcane_encoding_terminal",
+    "~thaumicenergistics_ce:arcane_assembler"
   ],
-  "column": 3,
-  "row": 0,
+  "column": 1,
+  "row": 3,
   "meta": [
     "round"
   ],
@@ -25,7 +25,7 @@
         {
           "type": "observation",
           "category": "thaumicenergistics_modern:thaumicenergistics_modern",
-          "amount": 2
+          "amount": 1
         }
       ],
       "craft": [
@@ -35,11 +35,6 @@
           ],
           "amount": 1
         }
-      ],
-      "required_research": [
-        "thaumicenergistics_ce:arcane_assembler",
-        "thaumicenergistics_ce:knowledge_core",
-        "thaumicenergistics_modern:arcane_encoding_terminal"
       ]
     },
     {
@@ -59,22 +54,14 @@
   "note_aspects": [
     {
       "aspect": "thaumaturge:fabrico",
-      "amount": 3
+      "amount": 2
     },
     {
       "aspect": "thaumaturge:machina",
       "amount": 2
     },
     {
-      "aspect": "thaumaturge:cognitio",
-      "amount": 2
-    },
-    {
-      "aspect": "thaumaturge:permutatio",
-      "amount": 2
-    },
-    {
-      "aspect": "thaumaturge:praecantatio",
+      "aspect": "thaumaturge:instrumentum",
       "amount": 1
     }
   ],

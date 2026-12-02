@@ -18,17 +18,34 @@ import com.leclowndu93150.thaumaturge.api.aspect.TTAspects;
 import com.leclowndu93150.thaumaturge.api.aura.VisRelayHelper;
 import com.leclowndu93150.thaumaturge.content.aura.relay.BlockEntityVisRelay;
 import com.xingluo.thaumicenergistics_modern.addons.visstorage.VisKey;
+import com.xingluo.thaumicenergistics_modern.addons.visstorage.VisKeyType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 
 /**
- * 灵气接收器：贴在魔力中继器的接触面上，把节点可抽取的 centivis 直接按
- * 100 centivis = 1 Vis 转成网络 Vis。没有 GUI，也不需要红石。
+ * 灵气接收器：贴在魔力中继器的接触面上，每 600 tick 结算一次，单次最多汲取 2 Vis
+ * （50 centivis）。每个要素抽完至少留 1 点，抽空会让节点熄灭。没有 GUI，也不需要红石。
  */
 public final class VisReceiverPart extends AEBasePart implements IGridTickable {
 
-    private static final int CENTIVIS_PER_TICK = 100;
+    /** 取用周期：每 600 tick（30 秒）结算一次，与节点自身的补充间隔同量级。 */
+    private static final int CYCLE_TICKS = 600;
+
+    /** 单次最多实抽的节点存量：50 centivis，即半个节点点。 */
+    private static final int CENTIVIS_PER_CYCLE = 50;
+
+    /**
+     * 入网量与实抽量相等：50 centivis 按 1 Vis = 25 centivis 就是 2 Vis，
+     * 即每 600 tick 最多汲取 2 Vis。
+     *
+     * <p>已知后果：释放器往区块补 aura、节点补回一点、接收器取走，存在净增循环。
+     * 这个循环是允许的，不写入玩家可见文案。</p>
+     */
+    private static final int CENTIVIS_PER_CYCLE_IN = CENTIVIS_PER_CYCLE;
+
+    /** 距上一次取用累计的 tick 数，满 {@link #CYCLE_TICKS} 结算一次。 */
+    private int cycleTicks;
 
     /** 每个要素从节点抽走后至少留 1 vis（100 centivis）：抽空会让节点熄灭，之后就再也取不到。 */
     private static final int MIN_RESERVE_CENTIVIS = 100;
@@ -36,7 +53,7 @@ public final class VisReceiverPart extends AEBasePart implements IGridTickable {
     /** 相邻中继器是否已接入它的网络；只用于 Jade 读数。 */
     private boolean relayLinked;
 
-    /** 最近一次实际抽入的 centivis/tick；0 表示没抽到。 */
+    /** 最近一次入网的 centivis（50 centivis = 2 Vis）；0 表示没抽到。 */
     private int lastRateCentivis;
 
     /** 上一次插入没全收下的冷却 tick 数，避免连续白抽。 */
@@ -70,17 +87,23 @@ public final class VisReceiverPart extends AEBasePart implements IGridTickable {
     @Override
     public TickRateModulation tickingRequest(IGridNode node, int ticksSinceLastCall) {
         if (!isClientSide() && getMainNode().isActive()) {
-            modern$pullFromRelay();
+            // 冷却按 tick 递减，不占周期：否则一次入库失败要再等整整一个周期才重试。
+            if (retryCooldown > 0) {
+                retryCooldown--;
+                lastRateCentivis = 0;
+                if (retryCooldown == 0) {
+                    // 冷却刚结束的那 tick 直接进入取用，不再白等一个完整周期。
+                    cycleTicks = CYCLE_TICKS - 1;
+                }
+            } else if (++cycleTicks >= CYCLE_TICKS) {
+                cycleTicks = 0;
+                modern$pullFromRelay();
+            }
         }
         return TickRateModulation.SAME;
     }
 
     private void modern$pullFromRelay() {
-        if (retryCooldown > 0) {
-            retryCooldown--;
-            lastRateCentivis = 0;
-            return;
-        }
         Level level = getLevel();
         if (!(level instanceof ServerLevel serverLevel)) {
             return;
@@ -103,12 +126,13 @@ public final class VisReceiverPart extends AEBasePart implements IGridTickable {
         IActionSource source = IActionSource.ofMachine(this);
 
         long room = StorageHelper.poweredInsert(
-                energy, storage, VisKey.INSTANCE, CENTIVIS_PER_TICK, source, Actionable.SIMULATE);
+                energy, storage, VisKey.INSTANCE, CENTIVIS_PER_CYCLE_IN, source, Actionable.SIMULATE);
         if (room <= 0) {
             lastRateCentivis = 0;
             return;
         }
-        int wanted = (int) Math.min(room, CENTIVIS_PER_TICK);
+        // 入网量与实抽量相等，可抽量直接受 room 限制。
+        int wanted = (int) Math.min(room, CENTIVIS_PER_CYCLE);
         // 中继节点按要素分别计量，没有「灵气」这个统一账户：
         // 只读 AURAM 会在节点存的是风/火/水时恒为 0，所以按元始逐个试。
         int drained = 0;
@@ -133,10 +157,13 @@ public final class VisReceiverPart extends AEBasePart implements IGridTickable {
         if (drained > 0) {
             // 模拟只能保证「有位置」；真实插入还会比拼电，差量拿不回来，
             // 只能按实际入库量记速率并停一拍，不连续从节点上白抽。
-            long stored = StorageHelper.poweredInsert(energy, storage, VisKey.INSTANCE, drained, source);
-            if (stored < drained) {
+            long toInsert = CENTIVIS_PER_CYCLE_IN == CENTIVIS_PER_CYCLE
+                    ? drained
+                    : (long) Math.round((double) drained * CENTIVIS_PER_CYCLE_IN / CENTIVIS_PER_CYCLE);
+            long stored = StorageHelper.poweredInsert(energy, storage, VisKey.INSTANCE, toInsert, source);
+            if (stored < toInsert) {
                 lastRateCentivis = (int) Math.max(0L, stored);
-                retryCooldown = 20;
+                retryCooldown = CYCLE_TICKS * 30;
             }
         }
     }
@@ -146,7 +173,7 @@ public final class VisReceiverPart extends AEBasePart implements IGridTickable {
         return relayLinked;
     }
 
-    /** 最近一次抽入速率，单位 centivis/tick（100 centivis = 1 Vis，20 tick = 1 秒）。 */
+    /** 最近一次入网的量，单位 centivis（1 Vis = 25 centivis），每 600 tick 一次。 */
     public int lastRateCentivis() {
         return lastRateCentivis;
     }

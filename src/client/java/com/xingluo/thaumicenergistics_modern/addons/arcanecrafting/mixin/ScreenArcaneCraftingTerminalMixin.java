@@ -1,5 +1,6 @@
 package com.xingluo.thaumicenergistics_modern.addons.arcanecrafting.mixin;
 
+import com.xingluo.thaumicenergistics_modern.addons.visstorage.VisKeyType;
 import appeng.client.Point;
 import appeng.client.gui.style.WidgetStyle;
 import appeng.core.AEConfig;
@@ -265,9 +266,9 @@ public abstract class ScreenArcaneCraftingTerminalMixin {
     /** centivis 到 vis 的显示：整 vis 不带小数，否则保留两位。 */
     @Unique
     private static String modern$visText(int centivis) {
-        if (centivis % 100 == 0) {
-            return Integer.toString(centivis / 100);
+        if (centivis % VisKeyType.CENTIVIS_PER_VIS == 0) {
+            return Integer.toString(centivis / VisKeyType.CENTIVIS_PER_VIS);
         }
-        return String.format(Locale.ROOT, "%.2f", centivis / 100.0D);
+        return String.format(Locale.ROOT, "%.2f", centivis / (double) VisKeyType.CENTIVIS_PER_VIS);
     }
 }

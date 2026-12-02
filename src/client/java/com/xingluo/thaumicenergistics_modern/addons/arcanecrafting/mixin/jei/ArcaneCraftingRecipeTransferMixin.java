@@ -44,18 +44,33 @@ public abstract class ArcaneCraftingRecipeTransferMixin {
 
     private static final int GRID_SIZE = 9;
 
+    /** 从外层方法预捕获的上下文：调用点参数里只有 ResourceLocation 与模板，没有 recipe 与 display。 */
+    private RecipeHolder<?> modern$recipe;
+    private IRecipeSlotsView modern$display;
+
+    @Inject(method = TRANSFER, at = @At("HEAD"), remap = false)
+    private void modern$captureContext(
+            MenuArcaneCraftingTerminal menu,
+            RecipeHolder<?> recipe,
+            IRecipeSlotsView display,
+            Player player,
+            boolean maxTransfer,
+            boolean doTransfer,
+            CallbackInfoReturnable<IRecipeTransferError> cir) {
+        modern$recipe = recipe;
+        modern$display = display;
+    }
+
     @ModifyArg(
             method = TRANSFER,
             at = @At(value = "INVOKE", target = PACKET_CTOR, remap = false),
             index = 1,
             remap = false)
-    private NonNullList<ItemStack> modern$spreadVariants(
-            MenuArcaneCraftingTerminal menu,
-            RecipeHolder<?> recipe,
-            IRecipeSlotsView display,
-            NonNullList<ItemStack> original) {
-        // 上游把每格取第一个变体，同一 #vis_crystals 标签的多个格子会被填成同一种碎片。
-        return modern$templates(recipe, display);
+    private NonNullList<ItemStack> modern$spreadVariants(NonNullList<ItemStack> original) {
+        // 形参只能是被改参数本身：写到构造函数后面就只剩这一个
+        // （多写前缀或完整三项都会被判成签名不匹配）。
+        // recipe 与 display 已在方法头预捕获，每次 transferRecipe 都会刷新。
+        return modern$templates(modern$recipe, modern$display);
     }
 
     @ModifyArg(

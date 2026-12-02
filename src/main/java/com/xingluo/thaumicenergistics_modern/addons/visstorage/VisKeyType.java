@@ -10,13 +10,16 @@ import net.minecraft.resources.ResourceLocation;
 /**
  * {@code thaumicenergistics_modern:vis} 网络条目类型。
  *
- * <p>1 字节存 25 centivis，1 Vis 是 100 centivis，所以每个 Vis 占 4 字节。
- * 显示时用 {@code amountPerUnit=100} 把 centivis 折回 Vis。</p>
+ * <p>内部一律记 centivis：节点一点是 100 centivis（与 {@code NodeCentivis.CENTIVIS_PER_POINT} 一致）。
+ * 对外 1 Vis 折 25 centivis，与每字节的存储密度一致，所以一个字节记 1 Vis，容量直接等于字节数。</p>
  */
 public final class VisKeyType extends AEKeyType {
 
     public static final ResourceLocation ID = ThaumicEnergisticsModern.id("vis");
     public static final VisKeyType INSTANCE = new VisKeyType();
+
+    /** 1 Vis 折 25 centivis，与每字节的存储密度相同，一个字节正好记 1 Vis。 */
+    public static final int CENTIVIS_PER_VIS = 25;
 
     private VisKeyType() {
         super(ID, VisKey.class, VisKey.DISPLAY_NAME);
@@ -39,12 +42,12 @@ public final class VisKeyType extends AEKeyType {
 
     @Override
     public int getAmountPerOperation() {
-        return 100;
+        return CENTIVIS_PER_VIS;
     }
 
     @Override
     public int getAmountPerUnit() {
-        return 100;
+        return CENTIVIS_PER_VIS;
     }
 
     @Override

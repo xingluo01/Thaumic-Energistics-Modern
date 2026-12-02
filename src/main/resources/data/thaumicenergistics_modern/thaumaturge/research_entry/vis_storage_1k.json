@@ -2,11 +2,10 @@
   "category": "thaumicenergistics_modern:thaumicenergistics_modern",
   "name": "tc.research_name.VISSTORAGE1K",
   "parents": [
-    "thaumicenergistics_ce:base_energistics",
-    "~thaumicenergistics_ce:essentia_storage_1k",
+    "thaumicenergistics_modern:arcane_encoding_terminal",
     "~thaumaturge:base_auromancy"
   ],
-  "column": 1,
+  "column": 3,
   "row": 3,
   "meta": [
     "round"
@@ -18,6 +17,16 @@
   "stages": [
     {
       "text": "tc.research_text.VISSTORAGE1K.stage.1",
+      "recipes": [
+        "thaumicenergistics_modern:vis_storage_component_1k"
+      ],
+      "knowledge": [
+        {
+          "type": "observation",
+          "category": "thaumicenergistics_modern:thaumicenergistics_modern",
+          "amount": 1
+        }
+      ],
       "required_knowledge": [
         {
           "type": "theory",
@@ -30,7 +39,7 @@
           "amount": 1
         }
       ],
-      "obtain": [
+      "craft": [
         {
           "items": [
             "thaumicenergistics_ce:mystic_processor"
@@ -42,8 +51,15 @@
     {
       "text": "tc.research_text.VISSTORAGE1K.stage.2",
       "recipes": [
-        "thaumicenergistics_modern:vis_storage_component_1k",
         "thaumicenergistics_modern:vis_storage_cell_1k"
+      ],
+      "craft": [
+        {
+          "items": [
+            "thaumicenergistics_modern:vis_storage_component_1k"
+          ],
+          "amount": 1
+        }
       ],
       "knowledge": [
         {

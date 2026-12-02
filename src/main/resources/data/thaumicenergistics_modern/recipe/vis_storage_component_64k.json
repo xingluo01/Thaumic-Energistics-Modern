@@ -7,25 +7,34 @@
     "id": "thaumicenergistics_modern:vis_storage_component_64k",
     "count": 1
   },
-  "crystals": [],
+  "crystals": [
+    {
+      "aspect": "thaumaturge:aqua",
+      "amount": 4
+    },
+    {
+      "aspect": "thaumaturge:ordo",
+      "amount": 4
+    }
+  ],
   "pattern": [
-    "WCW",
-    "EPE",
-    "W W"
+    "aba",
+    "cdc",
+    "aca"
   ],
   "key": {
-    "E": {
-      "tag": "thaumaturge:vis_crystals"
+    "a": {
+      "tag": "c:dusts/sky_stone"
     },
-    "W": {
-      "item": "thaumicenergistics_ce:mystic_crystal"
-    },
-    "P": {
+    "b": {
       "item": "ae2:calculation_processor"
     },
-    "C": {
+    "c": {
       "item": "thaumicenergistics_modern:vis_storage_component_16k"
+    },
+    "d": {
+      "item": "ae2:quartz_glass"
     }
   },
-  "vis": 60
+  "vis": 200
 }
