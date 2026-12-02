@@ -8,7 +8,7 @@ SemVer `MAJOR.MINOR.PATCH`：不兼容改动升 MAJOR，向后兼容的新内容
 
 1. `./gradlew build` 与 `./gradlew runGameTestServer` 通过；涉及界面或交互时补一次 `runClient`。
 2. `CHANGELOG_UNRELEASED.md` 按 `docs/CHANGELOG_STYLE.md` 搬运到 `CHANGELOG.md`，格式与版本日期核对。
-3. `memory/YYYY-MM-DD.md` 写清本轮验证证据；`memory/MEMORY.md` 中受影响的结论更新验证日期。
+3. 本地 `memory/YYYY-MM-DD.md` 写清本轮验证证据；`memory/MEMORY.md` 中受影响的结论更新验证日期。两者不入库，不随发版提交。
 4. `docs/TODO.md` 中已完成项移除；兼容层的退出计划仍有明确责任人与目标版本。
 5. 依赖坐标、版本地板、`neoforge.mods.toml` 区间三处一致。
 
@@ -20,5 +20,5 @@ SemVer `MAJOR.MINOR.PATCH`：不兼容改动升 MAJOR，向后兼容的新内容
 
 ## 发布后
 
-- 在 `memory/` 按日文档记录 tag、提交 sha、CI 结果与遗留问题。
+- 在本地 `memory/` 按日文档记录 tag、提交 sha、CI 结果与遗留问题（不入库）。
 - 发现问题走下一个 PATCH，不在已发布 tag 上改写历史。

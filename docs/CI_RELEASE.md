@@ -75,4 +75,4 @@
 ## 六、验证证据
 
 发版前：`./gradlew build` 本地通过、dry_run 工作流全绿、changelog 来源符合预期、附件 sha256 与本地产物一致。
-发版后：Modrinth 版本页依赖声明存在；CurseForge 回读 `gameVersions` 名称正确；GitHub Release body 与附件完整；`memory/YYYY-MM-DD.md` 记录 tag、提交 sha、CI 结果和遗留问题。
+发版后：Modrinth 版本页依赖声明存在；CurseForge 回读 `gameVersions` 名称正确；GitHub Release body 与附件完整；本地 `memory/YYYY-MM-DD.md` 记录 tag、提交 sha、CI 结果和遗留问题（不入库）。

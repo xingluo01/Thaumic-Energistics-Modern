@@ -96,17 +96,29 @@ public final class StyleLoader {
                 result.add(entry.getKey(), entry.getValue());
             }
         }
+        // 与 AE2 的 mergeObjectKeys 一致：只有至少一层声明了该键才写入合并结果。
+        // 无条件写空对象会让缺省键变成“存在但内容不全”，例如 terminalStyle 变成 {}，
+        // ScreenStyle.validate() 随即报 header is missing，屏幕直接打不开。
         for (String key : MERGED_KEYS) {
-            JsonObject merged = new JsonObject();
+            JsonObject merged = null;
             for (JsonObject layer : layers) {
                 JsonElement element = layer.get(key);
-                if (element != null && element.isJsonObject()) {
-                    for (Map.Entry<String, JsonElement> entry : element.getAsJsonObject().entrySet()) {
-                        merged.add(entry.getKey(), entry.getValue());
-                    }
+                if (element == null) {
+                    continue;
+                }
+                if (!element.isJsonObject()) {
+                    throw new IllegalStateException("Style key '" + key + "' must be an object: " + element);
+                }
+                if (merged == null) {
+                    merged = new JsonObject();
+                }
+                for (Map.Entry<String, JsonElement> entry : element.getAsJsonObject().entrySet()) {
+                    merged.add(entry.getKey(), entry.getValue());
                 }
             }
-            result.add(key, merged);
+            if (merged != null) {
+                result.add(key, merged);
+            }
         }
         return result;
     }

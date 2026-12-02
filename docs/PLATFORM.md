@@ -18,7 +18,7 @@ NeoForge `26.x.x` 是独立命名线，不是 `1.21.x` 的后续版本，不能�
 
 ## 记忆层接入
 
-公共记忆层 `memory/` 跟随每个从本模板创建的项目，不额外建远端仓库。写条目时按 `docs/MEMORY_CONVENTIONS.md` 填平台标签：
+本地记忆层 `memory/` 留在每个项目的本机工作区，已由 `.gitignore` 排除，不入库、不建远端仓库。写条目时按 `docs/MEMORY_CONVENTIONS.md` 填平台标签：
 
 - `平台=neoforge-1.21.1` / `平台=forge-1.20.1` / `平台=fabric-1.21.1`：该平台实测的结论。
 - `平台=cross-platform`：至少在两个平台验证过，并在证据里列出平台。

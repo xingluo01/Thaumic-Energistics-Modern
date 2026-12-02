@@ -2,6 +2,7 @@ package com.xingluo.thaumicenergistics_modern;
 
 import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.ArcaneEncodingAddon;
 import com.xingluo.thaumicenergistics_modern.addons.arcanecrafting.ArcaneCraftingAddon;
+import com.xingluo.thaumicenergistics_modern.addons.visstorage.VisStorageAddon;
 import com.xingluo.thaumicenergistics_modern.integration.jei.ModernJeiPlugin;
 import com.xingluo.thaumicenergistics_modern.registry.ModernCreativeTab;
 import net.minecraft.resources.ResourceLocation;
@@ -22,6 +23,7 @@ public final class ThaumicEnergisticsModern {
     public ThaumicEnergisticsModern(IEventBus modEventBus, ModContainer container) {
         ArcaneEncodingAddon.register(modEventBus);
         ArcaneCraftingAddon.register(modEventBus);
+        VisStorageAddon.register(modEventBus);
         ModernCreativeTab.register(modEventBus);
         ModernJeiPlugin.init();
         modEventBus.addListener(ThaumicEnergisticsModern::onClientSetup);
@@ -32,6 +34,7 @@ public final class ThaumicEnergisticsModern {
     private static void onClientSetup(FMLClientSetupEvent event) {
         ArcaneEncodingAddon.registerClient();
         ArcaneCraftingAddon.registerClient();
+        VisStorageAddon.registerClient();
     }
 
     public static ResourceLocation id(String path) {

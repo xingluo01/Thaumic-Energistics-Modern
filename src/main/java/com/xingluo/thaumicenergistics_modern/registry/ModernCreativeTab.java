@@ -2,6 +2,7 @@ package com.xingluo.thaumicenergistics_modern.registry;
 
 import com.xingluo.thaumicenergistics_modern.ThaumicEnergisticsModern;
 import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.ArcaneEncodingAddon;
+import com.xingluo.thaumicenergistics_modern.addons.visstorage.VisStorageAddon;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
@@ -23,6 +24,11 @@ public final class ModernCreativeTab {
                     .displayItems((parameters, output) -> {
                         output.accept(ArcaneEncodingAddon.ITEM.get());
                         output.accept(ArcaneEncodingAddon.WIRELESS_ITEM.get());
+                        VisStorageAddon.CELLS.values().forEach(cell -> output.accept(cell.get()));
+                        VisStorageAddon.COMPONENTS.values().forEach(component -> output.accept(component.get()));
+                        output.accept(VisStorageAddon.VIS_EMITTER.get());
+                        output.accept(VisStorageAddon.VIS_COLLECTOR.get());
+                        output.accept(VisStorageAddon.VIS_RECEIVER.get());
                     })
                     .build());
 

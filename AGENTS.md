@@ -17,13 +17,13 @@
 | `docs/DEV_MOD_MATRIX.md` | 决定装哪些 dev mod、何时装特殊配套 mod 前 |
 | `docs/ADDONS.md` | 新增附加子内容或可选集成前 |
 | `docs/PLATFORM.md` | 开新版本线 / 新 loader / 记跨平台条目时 |
-| `docs/MEMORY_CONVENTIONS.md` | 写 `memory/` 下任何文件前 |
+| `docs/MEMORY_CONVENTIONS.md` | 写本地 `memory/` 下任何文件前 |
 | `docs/CHANGELOG_STYLE.md` | 改任一份更新日志前 |
 | `docs/RELEASE.md` | 建 Release 或发版前 |
 | `docs/CI_RELEASE.md` | 改 `.github/workflows/` 或配置发布凭据前 |
 | `docs/TODO.md` | 查未完成事项；只放未完成项 |
 | `CHANGELOG_UNRELEASED.md` | 待发改动写这里，发版时整段并入 `CHANGELOG.md` |
-| `memory/README.md` | 查公共记忆层索引与长期约定 |
+| `memory/README.md` | 查本地记忆层索引与长期约定（不入库） |
 
 ## 硬约定
 
@@ -35,8 +35,8 @@
 - **dev mod 策略**：有 Maven 坐标的开发期 mod 一律走坐标，禁止把整合包 jar 拷进 `libs/`。细则见 `docs/DEV_ENV.md`。
 - **本机专属隔离**：JDK 绝对路径、本机 jar、快捷方式、汉化包放 `docs/local/`（已 gitignore），模板示例见 `docs/DEV_ENV.local.example.md`。凭据、token 不入库。
 - **启动脚本**：`run_client.bat` 入库，只调用 `gradlew.bat runClient`，不写本机路径；本机参数放 `docs/local/`。文件保持纯 ASCII 与 CRLF 行尾。
-- **记忆层边界**：工具自动生成的 `.workbuddy-ai/`、`.workbuddy/`、`.pi/` 不入库，也不是项目记忆层。公共记忆层只有根目录 `memory/`，写法见 `docs/MEMORY_CONVENTIONS.md`。
-- **注释写当前契约**：源码注释只留单位、取值边界、调用前提与反直觉约束；迭代沿革写进 `memory/`、`CHANGELOG.md` 或提交说明。
+- **记忆层边界**：根目录 `memory/` 与工具自动生成的 `.workbuddy-ai/`、`.workbuddy/`、`.pi/` 一样只留本地，已由 `.gitignore` 排除，禁止提交到 GitHub；写法见 `docs/MEMORY_CONVENTIONS.md`。
+- **注释写当前契约**：源码注释只留单位、取值边界、调用前提与反直觉约束；迭代沿革写进 `CHANGELOG.md` 或提交说明，需要过程记录时写本地 `memory/`（不入库）。
 
 ## 依赖坐标与前置覆盖
 
@@ -55,4 +55,4 @@
 
 ## 读上游源码之前
 
-先锁定版本三元组（MC / loader / loaderVersion），再读对应版本的源码或字节码。不要用 Gradle 缓存里其他 MC 版本的 sources jar 下结论；本机缓存版本与项目依赖版本不一致是常见坑，判例记在 `memory/MEMORY.md`。
+先锁定版本三元组（MC / loader / loaderVersion），再读对应版本的源码或字节码。不要用 Gradle 缓存里其他 MC 版本的 sources jar 下结论；本机缓存版本与项目依赖版本不一致是常见坑，判例记在本地 `memory/MEMORY.md`（不入库）。

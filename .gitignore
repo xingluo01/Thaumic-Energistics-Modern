@@ -19,12 +19,13 @@ libs/compat/
 .settings/
 .factorypath
 
-# Agent tool scratch directories. These are tool-generated, not the project memory layer.
+# Agent tool scratch directories and all memory layers. Never commit memory to GitHub.
 .workbuddy-ai/
 .workbuddy/
 .pi/
 .qoder/
 .vscode/
+memory/
 
 # Machine-specific notes and coordinates; see docs/DEV_ENV.local.example.md
 docs/local/

@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "package": "com.xingluo.thaumicenergistics_modern.addons.arcanecrafting.mixin.jei",
+  "plugin": "com.xingluo.thaumicenergistics_modern.mixin.JeiMixinGate",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [],
+  "client": [
+    "ArcaneCraftingRecipeTransferMixin",
+    "CraftingRecipeTransferMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "minVersion": "0.8"
+}

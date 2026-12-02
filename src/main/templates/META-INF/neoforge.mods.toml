@@ -19,6 +19,10 @@ config="arcanecrafting.mixins.json"
 [[mixins]]
 config="arcanecrafting.ae2wtlib.mixins.json"
 
+# 仅 jei 在场时生效（JeiMixinGate 在配置装载阶段探测后决定是否应用）
+[[mixins]]
+config="arcanecrafting.jei.mixins.json"
+
 [[dependencies.${mod_id}]]
 modId="neoforge"
 type="required"
