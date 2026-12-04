@@ -19,13 +19,15 @@
     "AlchemyProviderPrefetchMixin",
     "AlchemyReceiverPrefetchMixin",
     "AlchemyProviderLedgerMixin",
-    "AlchemyProviderStorageMixin"
+    "AlchemyProviderStorageMixin",
+    "AlchemyConnectionShapeMixin"
   ],
   "client": [
     "RepoAccessor",
     "ArcaneEncodingUpgradeTooltipMixin",
     "MEStorageScreenEssentiaGestureMixin",
     "AEBaseScreenEssentiaReleaseMixin",
+    "AEBaseScreenGuideTopicMixin",
     "EssentiaTerminalScreenConsumeMixin",
     "EssentiaTerminalContainerClickMixin",
     "ScreenEssentiaTerminalFillMixin"

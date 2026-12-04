@@ -37,7 +37,7 @@ com.xingluo.thaumicenergistics_modern/
   - 两份文档都在本模组命名空间下（`StyleLoader` 优先取 `thaumicenergistics_modern:screens/`）；`assets/ae2/screens/` 下的同名副本只用于覆盖 TECE 自带编码终端的界面，改布局时两处都要改。
 - `integration/jei/`：奥术编码 JEI 配方转移，JEI 为可选前置，门控类不含 JEI 类型签名。
 - `addons/arcanecrafting/`：奥术合成终端现代化增量，只以附加 Mixin/事件挂接 TECE 2.7.6+，不复制上游类。
-- `assets/thaumicenergistics_modern/guides/`：GuideME 四语指南与独立指南书 `guideme_guides/guide.json`；原有 TECE 条目仍指向 CE 命名空间。
+- `assets/thaumicenergistics_ce/guides/thaumicenergistics_ce/guide/`：GuideME 四语指南页，挂在 TECE 那本指南（`thaumicenergistics_ce:guide`）下，靠资源包排序排在上游之后。界面左侧的指南按钮由 AE2 的 `AEBaseScreen` 自带，指向哪一页只写在各自样式文档的 `helpTopic` 里（完整页 id，如 `thaumicenergistics_ce:arcane-encoding.md`）；`client/ModernGuide` + `AEBaseScreenGuideTopicMixin` 只负责把带命名空间的页 id 翻成 `<ns>:guide` 下的锚点，界面类不持有页名。
 
 JEI「从物品提取要素」页已迁入 `Thaumaturge-JEI`，不在本仓重复实现。纯上游 Bug 修复留 TECE，本仓只承接新功能。
 
@@ -48,6 +48,7 @@ JEI「从物品提取要素」页已迁入 `Thaumaturge-JEI`，不在本仓重�
 ```text
 src/main/resources/assets/thaumicenergistics_ce/
 ├── models/item/arcane_crafting_terminal.json          物品模型（改用新正面三层图）
+├── models/item/alchemy_provider_connection.json       物品模型（几何居中 + 展示角度对齐 AE2 无线访问点）
 ├── models/parts/arcane_crafting_terminal_{base,off,on,has_channel}.json
 └── textures/part/arcane_crafting_terminal/*.png       6 张 16×16 亮度分层图
 ```
@@ -58,6 +59,8 @@ src/main/resources/assets/thaumicenergistics_ce/
 - 覆盖必须成对：模型 json 里引用的纹理要一起放进来，否则模型缝合成紫黑格。
 - 覆盖的资源如果上游根本没渲染（例如 `arcane_crafting_terminal_has_channel.json` 在 2.7.6 里只被缝合、从不使用），还要在代码里把引用改绑过去，见 `ArcaneCraftingAddon#registerClient`。
 - 依赖声明里的 `ordering="AFTER"` 是覆盖生效的前提：它保证本模组的资源包排在上游之后。
+
+形状一类的**代码**没法靠资源覆盖：ME 炼金无线接收器的选区和碰撞盒是上游方块没覆写 `getShape` 造成的整格，只能由 `mixin/AlchemyConnectionShapeMixin` 把两个方法并进目标类，盒子本体在 `addons/alchemyprovider/AlchemyConnectionShapes`。盒子按模型元素换算：法兰机身一段（横截面 5~11 像素、纵深 4.5 像素）加细插头一段（横截面 6.4375~9.5625 像素、再深 2.5 像素），六个朝向各一份，别改回整格或单一大盒。这是临时桥，同样的改动在 TECE 侧已写好，等上游发版后连同物品模型覆盖一起删。
 
 **不要**覆盖 `textures/gui/*.png` 这类界面底图，除非同时把对应的槽位布局一起移植。界面底图与 `Screen*` 的槽位坐标是同一套设计，只换图会整屏错位。
 

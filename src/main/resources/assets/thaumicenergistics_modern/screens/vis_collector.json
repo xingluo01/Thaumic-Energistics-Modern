@@ -1,5 +1,6 @@
 {
   "$schema": "schema.json",
+  "helpTopic": "thaumicenergistics_ce:vis-aura.md",
   "includes": [
     "common/common.json",
     "common/player_inventory.json",

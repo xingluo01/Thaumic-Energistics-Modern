@@ -43,7 +43,7 @@ public abstract class AlchemyProviderPrefetchMixin {
         return self.takeForLink(aspect, Math.min(amount, need), simulate);
     }
 
-    /** 交付成功就画一条流：起点是供应器，终点是那一面的机器。 */
+    /** 交付成功就画一条流：供应器（供给端）→ 那一面的机器（输入端）。 */
     @Inject(method = "hand", at = @At("RETURN"), remap = false)
     private void modern$streamOnDelivery(Direction side, Holder<IAspect> aspect, int amount,
             CallbackInfoReturnable<Integer> cir) {

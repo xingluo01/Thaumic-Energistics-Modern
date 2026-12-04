@@ -1,5 +1,6 @@
 {
   "$schema": "schema.json",
+  "helpTopic": "thaumicenergistics_ce:extended-arcane-assembler.md",
   "includes": [
     "common/common.json",
     "common/player_inventory.json",

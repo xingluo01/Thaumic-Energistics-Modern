@@ -17,6 +17,9 @@ import net.minecraft.world.entity.player.Inventory;
  *
  * <p>刻意继承 {@link AEBaseScreen} 而不是 {@code UpgradeableScreen}：这两个部件不接受升级卡，
  * 菜单侧也已不建升级槽，再继承可升级基类就会凭空多出一个空的右侧升级面板。</p>
+ *
+ * <p>左侧指南按钮由 AE2 的 {@code AEBaseScreen} 提供，指向哪一页只写在样式文档的
+ * {@code helpTopic} 里（{@code thaumicenergistics_ce:vis-aura.md}），界面代码不持有页名。</p>
  */
 public class ScreenVisAura extends AEBaseScreen<StorageLevelEmitterMenu> {
 

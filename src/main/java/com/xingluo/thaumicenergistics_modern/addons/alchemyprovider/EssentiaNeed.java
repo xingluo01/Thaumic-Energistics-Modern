@@ -10,7 +10,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import org.jspecify.annotations.Nullable;
 
 /**
  * 炼金供应器那套「按需取料」的判据：邻居此刻还要多少。
@@ -34,20 +33,6 @@ public final class EssentiaNeed {
             need = Math.max(need, wantedAt(host, side, aspect));
         }
         return need;
-    }
-
-    /** 同一件事，但只问一个方向：给交付动画定位用。 */
-    public static @Nullable Direction wantedSide(BlockEntity host, Holder<IAspect> aspect) {
-        Direction best = null;
-        int bestNeed = 0;
-        for (Direction side : Direction.values()) {
-            int need = wantedAt(host, side, aspect);
-            if (need > bestNeed) {
-                best = side;
-                bestNeed = need;
-            }
-        }
-        return best;
     }
 
     private static int wantedAt(BlockEntity host, Direction side, Holder<IAspect> aspect) {

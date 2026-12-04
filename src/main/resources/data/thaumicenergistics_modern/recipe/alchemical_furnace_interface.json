@@ -1,24 +1,32 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
+  "type": "thaumaturge:arcane_workbench_shaped",
+  "research": {
+    "entry": "thaumicenergistics_modern:alchemical_furnace_interface"
+  },
+  "crystals": [
+    {
+      "aspect": "thaumaturge:aqua"
+    }
+  ],
+  "pattern": [
+    "BAB",
+    "ACA",
+    "BAB"
+  ],
   "key": {
-    "a": {
+    "A": {
       "item": "ae2:quartz_glass"
     },
-    "b": {
+    "B": {
       "item": "thaumaturge:advanced_alchemical_construct"
     },
-    "c": {
+    "C": {
       "item": "ae2:interface"
     }
   },
-  "pattern": [
-    "bab",
-    "aca",
-    "bab"
-  ],
   "result": {
-    "count": 1,
-    "id": "thaumicenergistics_modern:alchemical_furnace_interface"
-  }
+    "id": "thaumicenergistics_modern:alchemical_furnace_interface",
+    "count": 1
+  },
+  "vis": 40
 }

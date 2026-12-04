@@ -7,7 +7,6 @@ import com.xingluo.thaumicenergistics_modern.addons.alchemyprovider.EssentiaDeli
 import com.xingluo.thaumicenergistics_modern.addons.alchemyprovider.EssentiaLinkLedger;
 import com.xingluo.thaumicenergistics_modern.addons.alchemyprovider.EssentiaNeed;
 import java.util.Map;
-import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.spongepowered.asm.mixin.Mixin;
@@ -19,7 +18,10 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * 炼金无线接收器：按差额取料，并把重复收过的那份 AE 退掉。
+ * ME 炼金无线连接器（输入端）：按差额取料，并把重复收过的那份 AE 退掉。
+ *
+ * <p>它自己不产源质，只从供给端的 ME 炼金供应器那儿经无线链路取料，再喂给贴着的机器，
+ * 所以一条交付流的方向是「供应器 → 连接器」（{@code EssentiaDeliveryFx.spawnSupplyToInput}）。</p>
  *
  * <p>上游拿 {@code TRANSFER_LIMIT=16} 减已存当取料量，机器只收所需，余量落进接收端缓冲——
  * 那份缓冲会入档，不会消失，但也不在合成规划里，表现为「料备了、合成还在等」。
@@ -52,8 +54,8 @@ public abstract class AlchemyReceiverPrefetchMixin {
         }
         int taken = self.takeForLink(aspect, Math.min(amount, need), simulate);
         if (!simulate && taken > 0) {
-            Direction side = EssentiaNeed.wantedSide(host, aspect);
-            EssentiaDeliveryFx.spawn(host, side, aspect);
+            // 供给端是供应器，输入端是这台连接器：流从供应器射进来，不往旁边的机器画。
+            EssentiaDeliveryFx.spawnSupplyToInput(self, host, aspect);
         }
         return taken;
     }

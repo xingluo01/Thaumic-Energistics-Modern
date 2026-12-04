@@ -1,6 +1,7 @@
 {
   "$schema": "schema.json",
   "$comment": "两种编码模式共用的部分：终端外形、合成底板、四个按钮、Vis 与要素读数的锚点。模式差异各自在 arcane_encoding_terminal.json / arcane_encoding_terminal_standard.json 里声明。",
+  "helpTopic": "thaumicenergistics_ce:arcane-encoding.md",
   "includes": [
     "terminals/terminal.json"
   ],
