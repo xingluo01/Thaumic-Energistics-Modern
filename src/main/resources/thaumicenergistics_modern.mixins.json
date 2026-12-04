@@ -15,7 +15,11 @@
     "MenuEssentiaTerminalFillMixin",
     "ArcanePatternEssentiaInputsMixin",
     "ArcanePatternTooltipMixin",
-    "CraftingServiceResearchGateMixin"
+    "CraftingServiceResearchGateMixin",
+    "AlchemyProviderPrefetchMixin",
+    "AlchemyReceiverPrefetchMixin",
+    "AlchemyProviderLedgerMixin",
+    "AlchemyProviderStorageMixin"
   ],
   "client": [
     "RepoAccessor",
