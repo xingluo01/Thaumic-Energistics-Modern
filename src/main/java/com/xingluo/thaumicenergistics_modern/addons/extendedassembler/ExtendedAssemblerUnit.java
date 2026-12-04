@@ -6,8 +6,11 @@ import appeng.api.stacks.AEKey;
 import appeng.api.stacks.KeyCounter;
 import appeng.util.inv.AppEngInternalInventory;
 import appeng.util.inv.InternalInventoryHost;
+import com.beiwu.thaumicenergistics_ce.integration.ae2.AEssentiaKey;
 import com.beiwu.thaumicenergistics_ce.recipe.arcane.ArcanePatternDetails;
 import com.beiwu.thaumicenergistics_ce.recipe.arcane.ThEArcanePattern;
+import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.ArcanePatternFlags;
+import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.EssentiaSubstitution;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.Direction;
@@ -170,9 +173,11 @@ public final class ExtendedAssemblerUnit {
     }
 
     /** 供应器推来一份任务：把输入铺进 9 格，其余非元始晶体进暂存。 */
-    public boolean fillGrid(KeyCounter[] table, ArcanePatternDetails details) {
+    public boolean fillGrid(KeyCounter[] table, ArcanePatternDetails details, Level level) {
         clearGrid();
         ThEArcanePattern pattern = details.pattern();
+        var essentiaCells =
+                ArcanePatternFlags.read(details.getDefinition().toStack()).essentiaAspects().keySet();
         int inputIndex = 0;
         for (int cell = 0; cell < GRID_SIZE; cell++) {
             // 判定口径必须与 ArcanePatternDetails 构建输入时一致：只有「能给出候选」的格位才占一个
@@ -185,7 +190,11 @@ public final class ExtendedAssemblerUnit {
                 return false;
             }
             long multiplier = Math.max(1, details.getInputs()[inputIndex].getMultiplier());
-            ItemStack placed = take(table[inputIndex], (int) Math.min(multiplier, 64));
+            boolean substituteEssentia = essentiaCells.contains(cell);
+            Integer scalar = EssentiaSubstitution.scalar(pattern.grid().get(cell));
+            ItemStack placed = substituteEssentia && scalar != null
+                    ? takeEssentiaFirst(table[inputIndex], scalar, level)
+                    : take(table[inputIndex], (int) Math.min(multiplier, 64), level);
             if (placed.isEmpty()) {
                 clearGrid();
                 return false;
@@ -194,7 +203,7 @@ public final class ExtendedAssemblerUnit {
             inputIndex++;
         }
         for (; inputIndex < table.length; inputIndex++) {
-            ItemStack placed = take(table[inputIndex], 64);
+            ItemStack placed = take(table[inputIndex], 64, level);
             if (placed.isEmpty()) {
                 clearGrid();
                 return false;
@@ -211,16 +220,51 @@ public final class ExtendedAssemblerUnit {
         return true;
     }
 
-    private static ItemStack take(KeyCounter counter, int wanted) {
+    /**
+     * 源质替换的格位先找源质 key，找不到再退回原来的取料顺序。
+     * 不这么做的话，计数器里的原物品排在前面，替换永远轮不到。
+     */
+    private static ItemStack takeEssentiaFirst(KeyCounter counter, int scalar, Level level) {
+        for (var entry : counter) {
+            if (!(entry.getKey() instanceof AEssentiaKey essence)) {
+                continue;
+            }
+            ItemStack wrapped = AssemblerSubstitution.wrapEssentiaForScalar(essence, scalar, level);
+            if (wrapped == null) {
+                continue;
+            }
+            counter.remove(essence, AssemblerSubstitution.cost(essence, wrapped));
+            return wrapped;
+        }
+        return ItemStack.EMPTY;
+    }
+
+    /**
+     * 从推来的计数器取一件网格材料。物品直接转堆；流体与源质先包装成容器，
+     * 消耗的 key 数量按容器容量算，包装不出来就换下一个候选。
+     */
+    private static ItemStack take(KeyCounter counter, int wanted, Level level) {
         for (var entry : counter) {
             AEKey key = entry.getKey();
             long available = entry.getLongValue();
-            if (available <= 0 || !(key instanceof AEItemKey itemKey)) {
+            if (available <= 0) {
                 continue;
             }
-            ItemStack stack = itemKey.toStack((int) Math.min(available, wanted));
-            counter.remove(key, stack.getCount());
-            return stack;
+            if (key instanceof AEItemKey itemKey) {
+                ItemStack stack = itemKey.toStack((int) Math.min(available, wanted));
+                counter.remove(key, stack.getCount());
+                return stack;
+            }
+            ItemStack wrapped = AssemblerSubstitution.wrap(key, Math.min(available, wanted), level);
+            if (wrapped == null || wrapped.isEmpty()) {
+                continue;
+            }
+            long cost = AssemblerSubstitution.cost(key, wrapped);
+            if (cost > available) {
+                continue;
+            }
+            counter.remove(key, cost);
+            return wrapped;
         }
         return ItemStack.EMPTY;
     }

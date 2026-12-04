@@ -91,3 +91,31 @@ src/main/resources/assets/thaumicenergistics_ce/
 ## 状态与同步
 
 同步放在服务端主线程 tick 末尾执行，不启用 loader 的异步 sync 线程：中间态会把进度显示覆盖成 0/0。配方或批量操作走"快照 → 模拟 → 提交"，提交失败必须回到快照状态。
+
+## 编码终端回填契约
+
+奥术编码终端要回答一个 AE2 由框架包办的问题：产物槽里的样板变了，什么时候把它的九宫格与开关反解回编辑格。
+
+**判据只有一条**：这张样板的格式是否在 AE2 的分派表内。在表内就交给 `PatternEncodingLogic`（库存监听 + 格式解析）；不在表内（自定义 `CustomData` 的奥术样板、特殊合成样板）就必须自己判。
+
+**本仓的形态**：编码开始时的状态（模式、核心索引、开关）在宿主侧，样板格式的解析与反填在菜单侧，判据是内容相等而不是事件。链路固定四步，写在 `MenuArcaneEncodingTerminal#syncPatternOutput` 上：内容比对 → 推进基线副本 → 无条件覆盖九宫格 → 有开关记录才补三开关。三条约束（内容哈希不用 `ItemStack#hashCode`、基线与槽内容不能是同一引用、`refreshPreview` 必须排在反填之后）同步写在方法注释里，改动前先读。
+
+**不用每 tick 重载的理由**：AE2 靠 `onChangeInventory` 分派，它只认自己的样板格式；我们轮询一次内容比对拿到同样效果，代价是每 tick 一次组件表 `equals`，20 tps 下可忽略。写入自身（编码、载入）走 `setPatternOutput` 同步基线，因此不需要 AE2 那种 `isLoading` 抑制标志。
+
+**邻居实现对照**（口径：1.21.1 / AE2 19.x，引力科技为 1.20.1）：
+
+| 实现 | 样板格式 | 回填 |
+|---|---|---|
+| AE2、AE2WTLib | 标准 | 宿主 `PatternEncodingLogic` 库存监听 |
+| 水晶科技 | 标准 | 直接继承 AE2，只重写 `clear()` |
+| 闪电科技 | 标准 + 自家 Overload 样板（由标准样板生成） | 复用 `PatternEncodingLogic`，菜单不碰输出槽 |
+| 引力科技 | 标准 + 附加组件 | 网格交 AE2，附加状态在菜单 `broadcastChanges` 用 `ItemStack.matches` + 基线副本 + `encoding` 抑制标志 |
+| AE2-Crafting-Integration | 自定义 `AugmentedPattern` | 菜单 `broadcastChanges`，组件数据相等 + 身份快路 + 编码记账 |
+
+结论：没有一家把编码逻辑搬进宿主。自定义格式一律在菜单里用内容比对补，本仓的形态是主流写法。
+
+**扩展规则**：将来要给终端加"会话草稿"这类不属于单张样板的状态（多产出预览、闭环种子），放宿主接口的读写方法（对照闪电科技的 `TianshuPatternTerminalHost`），不要放菜单字段——菜单会在模式切换时重建。
+
+**回归**：`gametest/ArcaneEncodingGameTests` 用 `./gradlew runGameTestServer` 跑占位水晶补全、样板开关读写与特殊配方负例（11 条，结构模板 `data/<modid>/structure/empty.nbt`，两者都不打进发布 jar）。判据改动先跑这一组；菜单与产物槽那一层仍需实机。
+
+**GameTest 写法**：每个用例都必须显式 `helper.succeed()`，只返回不表态会被判「100 tick 内没有成功也没有失败」。

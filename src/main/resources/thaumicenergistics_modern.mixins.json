@@ -13,6 +13,8 @@
     "UpgradesEssentiaCardMixin",
     "EssentiaVesselDecorationMixin",
     "MenuEssentiaTerminalFillMixin",
+    "ArcanePatternEssentiaInputsMixin",
+    "ArcanePatternTooltipMixin",
     "CraftingServiceResearchGateMixin"
   ],
   "client": [

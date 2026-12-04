@@ -102,6 +102,9 @@ public class PartArcaneEncodingTerminal extends AbstractTerminalPart implements 
 
     private boolean fluidSubstitution = true;
 
+    /** 源质替代默认关；只替换声明过标量的容器。 */
+    private boolean essentiaSubstitution;
+
     public PartArcaneEncodingTerminal(IPartItem<?> partItem) {
         super(partItem);
         getMainNode().setIdlePowerUsage(0.5);
@@ -212,6 +215,20 @@ public class PartArcaneEncodingTerminal extends AbstractTerminalPart implements 
     }
 
     @Override
+    public boolean encodingEssentiaSubstitution() {
+        return essentiaSubstitution;
+    }
+
+    @Override
+    public void setEncodingEssentiaSubstitution(boolean value) {
+        if (this.essentiaSubstitution == value) {
+            return;
+        }
+        this.essentiaSubstitution = value;
+        saveChanges();
+    }
+
+    @Override
     public InternalInventory encodingGrid() {
         return grid;
     }
@@ -292,6 +309,7 @@ public class PartArcaneEncodingTerminal extends AbstractTerminalPart implements 
         mode = ArcaneEncodingMode.KNOWLEDGE_CORE;
         substitution = true;
         fluidSubstitution = true;
+        essentiaSubstitution = false;
     }
 
     @Override
@@ -306,6 +324,7 @@ public class PartArcaneEncodingTerminal extends AbstractTerminalPart implements 
         mode = ArcaneEncodingMode.byValue(data.getInt("encodingMode"));
         substitution = !data.contains("substitution") || data.getBoolean("substitution");
         fluidSubstitution = !data.contains("fluidSubstitution") || data.getBoolean("fluidSubstitution");
+        essentiaSubstitution = data.getBoolean("essentiaSubstitution");
     }
 
     @Override
@@ -320,5 +339,6 @@ public class PartArcaneEncodingTerminal extends AbstractTerminalPart implements 
         data.putInt("encodingMode", mode.value());
         data.putBoolean("substitution", substitution);
         data.putBoolean("fluidSubstitution", fluidSubstitution);
+        data.putBoolean("essentiaSubstitution", essentiaSubstitution);
     }
 }

@@ -75,5 +75,12 @@ public final class ArcaneEncodingDataComponents {
                     .networkSynchronized(ByteBufCodecs.BOOL)
                     .build());
 
+    /** 「允许源质替代」开关，缺省关。 */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> ESSENTIA_SUBSTITUTION =
+            REGISTRY.register("wireless_arcane_encoding_essentia_substitution", () -> DataComponentType.<Boolean>builder()
+                    .persistent(Codec.BOOL)
+                    .networkSynchronized(ByteBufCodecs.BOOL)
+                    .build());
+
     private ArcaneEncodingDataComponents() {}
 }

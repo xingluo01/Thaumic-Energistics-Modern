@@ -49,4 +49,9 @@ public interface ArcaneEncodingStorage {
     boolean encodingFluidSubstitution();
 
     void setEncodingFluidSubstitution(boolean value);
+
+    /** 「允许源质替代」开关。 */
+    boolean encodingEssentiaSubstitution();
+
+    void setEncodingEssentiaSubstitution(boolean value);
 }

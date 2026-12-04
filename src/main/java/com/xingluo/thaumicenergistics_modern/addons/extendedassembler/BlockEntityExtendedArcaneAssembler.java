@@ -215,7 +215,7 @@ public class BlockEntityExtendedArcaneAssembler extends AENetworkedInvBlockEntit
                 attempt[i] = new KeyCounter();
                 attempt[i].addAll(table[i]);
             }
-            if (!unit.fillGrid(attempt, arcane)) {
+            if (!unit.fillGrid(attempt, arcane, getLevel())) {
                 continue;
             }
             refreshCosts(unit);

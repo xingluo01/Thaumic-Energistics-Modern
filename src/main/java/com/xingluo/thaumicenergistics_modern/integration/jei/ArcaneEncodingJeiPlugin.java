@@ -48,5 +48,19 @@ public final class ArcaneEncodingJeiPlugin implements IModPlugin {
         registration.addRecipeTransferHandler(
                 new ArcaneEncodingRecipeTransfer(registration.getTransferHelper()),
                 ArcaneJeiRecipeType.arcane());
+
+        // 世界盐是特殊合成配方（没有配料表），既不在奥术配方类型里，也走不了普通的配料转移。
+        // 两个终端的九宫格都能摆它，所以按容器类各挂一个处理器；配方类型用 JEI 的原版合成。
+        var helper = registration.getTransferHelper();
+        registration.addRecipeTransferHandler(
+                new SalisMundusRecipeTransfer(
+                        helper, com.beiwu.thaumicenergistics_ce.menu.MenuArcaneCraftingTerminal.class),
+                mezz.jei.api.constants.RecipeTypes.CRAFTING);
+        registration.addRecipeTransferHandler(
+                new SalisMundusRecipeTransfer(
+                        helper,
+                        com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.menu
+                                .MenuArcaneEncodingTerminal.class),
+                mezz.jei.api.constants.RecipeTypes.CRAFTING);
     }
 }

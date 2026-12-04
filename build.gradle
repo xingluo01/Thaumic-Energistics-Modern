@@ -212,8 +212,14 @@ processResources {
 tasks.named('jar', Jar) {
     from(sourceSets.client.output)
     exclude '**/.gitkeep'
+    // GameTest 只在开发期跑（runGameTestServer 走 classpath，不看 jar）：
+    // 发布产物不带测试类，也不带它用的空结构模板。
+    exclude '**/gametest/**'
+    exclude 'data/thaumicenergistics_modern/structure/empty.nbt'
 }
 
 tasks.named('sourcesJar', Jar) {
     from(sourceSets.client.allSource)
+    exclude '**/gametest/**'
+    exclude 'data/thaumicenergistics_modern/structure/empty.nbt'
 }

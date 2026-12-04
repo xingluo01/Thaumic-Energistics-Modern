@@ -1,6 +1,7 @@
 {
   "config.jade.plugin_thaumicenergistics_modern.occult_monitor": "Occult Monitor: Auto Infusion",
   "gui.thaumicenergistics_modern.arcane_assembler.research_locked": "Research not unlocked; this pattern cannot be ordered",
+  "gui.thaumicenergistics_modern.salis_mundus.crystals": "Need three crystal shards of different aspects",
   "itemGroup.thaumicenergistics_modern": "Thaumic Energistics Modern",
   "gui.thaumicenergistics_modern.arcane_encoding_terminal.no_core": "Insert a Knowledge Core",
   "gui.thaumicenergistics_modern.arcane_encoding_terminal.full": "Knowledge Core is full",
@@ -123,5 +124,12 @@
   "gui.thaumicenergistics_modern.extended_vis_emitter": "ME Extended Vis Emitter",
   "gui.thaumicenergistics_modern.extended_vis_collector": "ME Extended Vis Collector",
   "gui.thaumicenergistics_modern.extended_arcane_assembler.progress": "%s%%",
-  "gui.thaumicenergistics_modern.extended_arcane_assembler.vis": "%s"
+  "gui.thaumicenergistics_modern.extended_arcane_assembler.vis": "%s",
+  "gui.thaumicenergistics_modern.arcane_encoding_terminal.essentia_substitution": "Essentia Substitution",
+  "gui.thaumicenergistics_modern.arcane_encoding_terminal.essentia_substitution.on.1": "Try using the matching essentia instead of the item.",
+  "gui.thaumicenergistics_modern.arcane_encoding_terminal.essentia_substitution.on.2": "Substitutable materials are marked green.",
+  "gui.thaumicenergistics_modern.arcane_encoding_terminal.essentia_substitution.off.1": "Do not use matching essentia.",
+  "gui.thaumicenergistics_modern.pattern.essentia_substitution": "Uses essentia directly",
+  "gui.thaumicenergistics_modern.pattern.substitution": "Accepts same-tag substitutes",
+  "gui.thaumicenergistics_modern.pattern.fluid_substitution": "Uses fluids directly"
 }

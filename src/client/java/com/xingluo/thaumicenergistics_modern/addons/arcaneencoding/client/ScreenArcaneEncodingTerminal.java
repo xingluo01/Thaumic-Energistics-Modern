@@ -23,8 +23,8 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import org.jspecify.annotations.Nullable;
 import com.beiwu.thaumicenergistics_ce.client.gui.ScreenEssentiaTerminalBase;
-import com.beiwu.thaumicenergistics_ce.recipe.arcane.ThEArcanePattern;
 import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.ArcaneEncodingMode;
+import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.EssentiaSubstitution;
 import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.menu.MenuArcaneEncodingTerminal;
 import com.xingluo.thaumicenergistics_modern.mixin.RepoAccessor;
 
@@ -78,6 +78,9 @@ public class ScreenArcaneEncodingTerminal extends ScreenEssentiaTerminalBase<Men
 
     /** 允许流体替代：桶装输入可以用网络里的流体顶替。 */
     private ToggleButton fluidSubstitutionsButton;
+
+    /** 允许源质替代：装了源质的容器格位可以用网络里的源质顶替。 */
+    private EssentiaSubstitutionButton essentiaSubstitutionsButton;
 
     /**
      * 控件必须在这里加，不能放到 {@code init()} 里：{@code AEBaseScreen.init()} 是在末尾才调
@@ -138,6 +141,16 @@ public class ScreenArcaneEncodingTerminal extends ScreenEssentiaTerminalBase<Men
                 "gui.tooltips.ae2.FluidSubstitutionsDescDisabled");
         widgets.add("craftingFluidSubstitutions", fluidSubstitutionsButton);
 
+        essentiaSubstitutionsButton = new EssentiaSubstitutionButton(menu::setEssentiaSubstitution);
+        essentiaSubstitutionsButton.setTooltipOn(List.of(
+                Component.translatable("gui.thaumicenergistics_modern.arcane_encoding_terminal.essentia_substitution"),
+                Component.translatable("gui.thaumicenergistics_modern.arcane_encoding_terminal.essentia_substitution.on.1"),
+                Component.translatable("gui.thaumicenergistics_modern.arcane_encoding_terminal.essentia_substitution.on.2")));
+        essentiaSubstitutionsButton.setTooltipOff(List.of(
+                Component.translatable("gui.thaumicenergistics_modern.arcane_encoding_terminal.essentia_substitution"),
+                Component.translatable("gui.thaumicenergistics_modern.arcane_encoding_terminal.essentia_substitution.off.1")));
+        widgets.add("craftingEssentiaSubstitutions", essentiaSubstitutionsButton);
+
         // 模式开关放左侧公共按钮区，和帮助按钮同一列；图标随当前模式换，点一下切到另一种。
         addToLeftToolbar(new ArcaneEncodingModeButton(
                 menu::currentMode, btn -> menu.setMode(menu.currentMode().toggle().value())));
@@ -175,19 +188,8 @@ public class ScreenArcaneEncodingTerminal extends ScreenEssentiaTerminalBase<Men
             ArcaneEncodingScreens.scheduleRebuild(this);
             return;
         }
-        if (encodeButton != null) {
-            if (menu.currentMode() == ArcaneEncodingMode.STANDARD) {
-                encodeButton.active = menu.gridEmpty()
-                        ? menu.canResetPattern()
-                        : (menu.patternOutputEmpty() ? menu.hasBlankPattern() : true)
-                                && menu.status != MenuArcaneEncodingTerminal.STATUS_NO_RECIPE;
-            } else {
-                encodeButton.active = menu.hasCore
-                        && (menu.gridEmpty()
-                                ? menu.selectedPattern >= 0
-                                : menu.status != MenuArcaneEncodingTerminal.STATUS_NO_RECIPE);
-            }
-        }
+        // 编码按钮恒可点（同 AE2 样板编码终端）：条件不满足时服务端只更新状态文案，不做别的。
+        // 置灰反而会把「为什么点不动」藏起来，状态栏也永远停在旧值。
         // 清空按钮不跟着网格状态置灰：{@code IconButton} 对 inactive 的按钮会把图标
         // 按 0.5 不透明度再叠一层，看着像盖了块灰布。清空本身是幂等的，空网格点了也没事。
         if (substitutionsButton != null) {
@@ -196,6 +198,11 @@ public class ScreenArcaneEncodingTerminal extends ScreenEssentiaTerminalBase<Men
         if (fluidSubstitutionsButton != null) {
             fluidSubstitutionsButton.setState(menu.fluidSubstitution);
         }
+        if (essentiaSubstitutionsButton != null) {
+            essentiaSubstitutionsButton.setState(menu.essentiaSubstitution);
+        }
+        // 产物预览是服务端算好同步下来的，展示槽本身不吃原版同步，每帧填一次。
+        menu.applyPreview();
     }
 
     /** 已经画过帧没有；只用来抑制「刚打开时用错布局画一帧」。 */
@@ -297,12 +304,15 @@ public class ScreenArcaneEncodingTerminal extends ScreenEssentiaTerminalBase<Men
     @Override
     public void drawFG(GuiGraphics graphics, int offsetX, int offsetY, int mouseX, int mouseY) {
         super.drawFG(graphics, offsetX, offsetY, mouseX, mouseY);
+        if (menu.essentiaSubstitution) {
+            drawEssentiaSubstitutionSlots(graphics);
+        }
         if (menu.currentMode() == ArcaneEncodingMode.KNOWLEDGE_CORE) {
             drawSelectionFrame(graphics);
         }
 
-        ThEArcanePattern pattern = menu.currentPattern();
-        if (pattern == null) {
+        // 预览值全部来自服务端同步字段，这里不做任何配方查询。
+        if (menu.previewOutput == null) {
             return;
         }
         // drawFG 已经平移到 GUI 原点，所以这里用界面自身的局部坐标。
@@ -310,12 +320,26 @@ public class ScreenArcaneEncodingTerminal extends ScreenEssentiaTerminalBase<Men
         // Vis 压在底板产物框正上方 2px，水平居中：那一列只有产物框这么宽，偏一点就压到箭头。
         WidgetStyle anchor = getStyle().getWidget(VIS_COST);
         Point at = anchor.resolve(new Rect2i(0, 0, imageWidth, imageHeight));
-        String vis = pattern.chargedVis() + " Vis";
+        String vis = menu.previewVis + " Vis";
         int visX = at.getX() + anchor.getWidth() / 2 - font.width(vis) / 2;
         int visY = at.getY() - 4 - font.lineHeight;
         graphics.drawString(font, vis, visX, visY, 0xFF6E6EEE, false);
 
-        drawAspectCosts(graphics, pattern);
+        drawAspectCosts(graphics, menu.previewAspectInstances());
+    }
+
+    /**
+     * 源质替换的可替换格位描绿。只标网格里真的装着已声明容器且已装源质的格子，
+     * 空容器与未声明物品不标——它们不会被替换。颜色与 AE2 流体替换的绿色一致。
+     */
+    private void drawEssentiaSubstitutionSlots(GuiGraphics graphics) {
+        for (Slot slot : menu.gridSlots()) {
+            if (!EssentiaSubstitution.isSupported(slot.getItem())
+                    || EssentiaSubstitution.containedEssentia(slot.getItem()) == null) {
+                continue;
+            }
+            graphics.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, 0xFF7AC25F);
+        }
     }
 
     /**
@@ -323,7 +347,7 @@ public class ScreenArcaneEncodingTerminal extends ScreenEssentiaTerminalBase<Men
      * 图标边长按条带宽度除出来（64/6=10），数字用 ME 奥术合成终端那套
      * 白色带阴影写在图标右下角，而不是让 {@code AspectRendering} 用自己那层暗色小字。
      */
-    private void drawAspectCosts(GuiGraphics graphics, ThEArcanePattern pattern) {
+    private void drawAspectCosts(GuiGraphics graphics, List<AspectInstance> crystals) {
         WidgetStyle band = getStyle().getWidget(ASPECT_COSTS);
         Point origin = band.resolve(new Rect2i(0, 0, imageWidth, imageHeight));
         int bandX = origin.getX();
@@ -341,7 +365,7 @@ public class ScreenArcaneEncodingTerminal extends ScreenEssentiaTerminalBase<Men
         int x = bandX + (bandWidth - pitch * ASPECT_MAX + pitch - chip) / 2;
         float shrink = (float) chip / AspectRendering.GUI_ICON_SIZE;
         int drawn = 0;
-        for (AspectInstance entry : pattern.crystals().entries()) {
+        for (AspectInstance entry : crystals) {
             if (drawn >= ASPECT_MAX) {
                 break;
             }

@@ -6,6 +6,7 @@ import appeng.api.networking.IGridNode;
 import appeng.api.networking.security.IActionSource;
 import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.AEKey;
+import appeng.api.stacks.GenericStack;
 import appeng.api.storage.ITerminalHost;
 import appeng.api.upgrades.Upgrades;
 import appeng.api.storage.StorageHelper;
@@ -28,6 +29,8 @@ import java.util.Collections;
 import java.util.List;
 
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.player.Inventory;
@@ -42,8 +45,13 @@ import com.beiwu.thaumicenergistics_ce.inventory.HandlerKnowledgeCore;
 import com.beiwu.thaumicenergistics_ce.menu.MenuEssentiaTerminalBase;
 import com.beiwu.thaumicenergistics_ce.recipe.arcane.ThEArcanePattern;
 import com.beiwu.thaumicenergistics_ce.registry.TECEItems;
+import com.leclowndu93150.thaumaturge.api.aspect.AspectInstance;
+import com.leclowndu93150.thaumaturge.api.aspect.IAspect;
+import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.ArcaneCrystalFill;
 import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.ArcaneEncodingMode;
+import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.ArcanePatternFlags;
 import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.part.PartArcaneEncodingTerminal;
+import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.SpecialCraftingPattern;
 
 /**
  * ME 奥术编码终端的菜单。
@@ -86,6 +94,7 @@ public class MenuArcaneEncodingTerminal extends MenuEssentiaTerminalBase impleme
 
     /** 客户端动作：切换「允许流体替代」。 */
     private static final String ACTION_SET_FLUID_SUBSTITUTION = "setFluidSubstitution";
+    private static final String ACTION_SET_ESSENTIA_SUBSTITUTION = "setEssentiaSubstitution";
 
     /** 客户端动作：切换编码模式。 */
     private static final String ACTION_SET_MODE = "setMode";
@@ -192,10 +201,37 @@ public class MenuArcaneEncodingTerminal extends MenuEssentiaTerminalBase impleme
     @appeng.menu.guisync.GuiSync(306)
     public int mode = ArcaneEncodingMode.KNOWLEDGE_CORE.value();
 
+    /** 编码时是否把已声明容器的源质写进样板候选输入。 */
+    @appeng.menu.guisync.GuiSync(307)
+    public boolean essentiaSubstitution;
+
+    /**
+     * 产物预览：服务端算好再同步，客户端只负责画。{@code null} 表示网格里没有能解析的配方。
+     * 用 {@code GenericStack} 而不是 {@code ItemStack} 是因为 AE2 的同步字段只认前者。
+     */
+    @appeng.menu.guisync.GuiSync(308)
+    public GenericStack previewOutput;
+
+    /** 预览的 Vis 消耗。 */
+    @appeng.menu.guisync.GuiSync(309)
+    public int previewVis;
+
+    /**
+     * 预览的要素消耗，{@code 注册名=数量} 用分号连起来。数组没有现成的同步字段类型，
+     * 用字符串过一遍反而最简单，客户端按注册表还原成图标。
+     */
+    @appeng.menu.guisync.GuiSync(310)
+    public String previewAspects = "";
+
     private int lastMirroredCore = -1;
 
-    /** 上一次看到的产物槽内容签名，用来发现「刚放进去一张样板」。 */
-    private int lastOutputSignature = -1;
+    /**
+     * 上一次看到的产物槽内容，用来发现「刚放进去一张样板」。
+     *
+     * <p>存实体而不是哈希：{@code ItemStack} 没有覆写 {@code hashCode}（拿到的是身份哈希），
+     * 用它比对会每 tick 都判成「内容变了」，网格就被样板反复覆盖，玩家改不动也清不掉。</p>
+     */
+    private ItemStack lastOutputStack = ItemStack.EMPTY;
 
     /** 空白样板补货的重试倒计时，网络没货时用它退避。 */
     private int blankRetryCooldown;
@@ -208,7 +244,7 @@ public class MenuArcaneEncodingTerminal extends MenuEssentiaTerminalBase impleme
         this.core = storage == null ? coreFallback : storage.encodingCore();
         this.blanks = storage == null ? blanksFallback : storage.encodingBlankPatterns();
         this.patternOutput = storage == null ? outputFallback : storage.encodingPatternOutput();
-        this.lastOutputSignature = outputSignature(this.patternOutput.getStackInSlot(0));
+        this.lastOutputStack = patternOutput.getStackInSlot(0).copy();
 
         Player owner = playerInventory.player;
         IAEItemFilter placeholdersTakeNothing = new IAEItemFilter() {
@@ -294,6 +330,7 @@ public class MenuArcaneEncodingTerminal extends MenuEssentiaTerminalBase impleme
         registerClientAction(ACTION_SELECT, Integer.class, this::selectPattern);
         registerClientAction(ACTION_SET_SUBSTITUTION, Boolean.class, this::setSubstitution);
         registerClientAction(ACTION_SET_FLUID_SUBSTITUTION, Boolean.class, this::setFluidSubstitution);
+        registerClientAction(ACTION_SET_ESSENTIA_SUBSTITUTION, Boolean.class, this::setEssentiaSubstitution);
         registerClientAction(ACTION_SET_MODE, Integer.class, this::setMode);
         registerClientAction(ACTION_REFRESH_REPO, this::refreshRepo);
 
@@ -305,6 +342,7 @@ public class MenuArcaneEncodingTerminal extends MenuEssentiaTerminalBase impleme
         if (storage != null) {
             this.substitution = storage.encodingSubstitution();
             this.fluidSubstitution = storage.encodingFluidSubstitution();
+            this.essentiaSubstitution = storage.encodingEssentiaSubstitution();
         }
         if (!isClientSide()) {
             applyModeSlots(initial);
@@ -679,7 +717,14 @@ public class MenuArcaneEncodingTerminal extends MenuEssentiaTerminalBase impleme
             status = STATUS_NO_CORE;
             return;
         }
+        // 配方里的「未知魔力水晶碎片」是「任意水晶」的占位物：先按玩家手放的水晶、再按网络里
+        // 第一块具体水晶换掉，否则这一格既解析不出配方，编进样板后组装机也永远要不到料。
+        cells = ArcaneCrystalFill.resolveCells(cells, super.storage);
         ThEArcanePattern resolved = ThEArcanePattern.resolveGrid(level, cells);
+        if (resolved == null) {
+            // 世界盐这类特殊合成配方没有配料表，奥术配方解析必然落空，按工作台配方兜一层。
+            resolved = SpecialCraftingPattern.resolve(level, cells);
+        }
         if (resolved == null) {
             status = STATUS_NO_RECIPE;
             return;
@@ -687,7 +732,8 @@ public class MenuArcaneEncodingTerminal extends MenuEssentiaTerminalBase impleme
         // 替代品开关只影响这一次编码的结果：关掉就抹掉格位标签，样板此后只认显示的物品。
         // TECE 2.7.6 的 ThEArcanePattern 还没有流体替代字段，该开关目前只改变界面提示，
         // 不会写进样板；见 ArcaneEncodingAddon 的报告。
-        ThEArcanePattern pattern = applySubstitution(resolved, substitution);
+        ThEArcanePattern pattern =
+                applySubstitution(ArcaneCrystalFill.resolve(resolved, cells, super.storage), substitution);
         // 研究门槛与知识编码器同一套：样板能存，前提是玩家解锁了产出它的研究。
         if (getPlayer() instanceof net.minecraft.server.level.ServerPlayer server
                 && !pattern.gate()
@@ -702,6 +748,10 @@ public class MenuArcaneEncodingTerminal extends MenuEssentiaTerminalBase impleme
                 status = STATUS_NO_RECIPE;
                 return;
             }
+            ArcanePatternFlags.write(encoded, new ArcanePatternFlags.Flags(
+                    substitution,
+                    fluidSubstitution,
+                    essentiaSubstitution ? essentiaAspects(cells) : java.util.Map.of()));
             setPatternOutput(encoded);
             // 一张样板一个空白：扣在真正产出之后，产物写不进去时不会白吃样板。
             // 覆写路线用的是产物槽里原有的那张，不扣空白。
@@ -732,9 +782,9 @@ public class MenuArcaneEncodingTerminal extends MenuEssentiaTerminalBase impleme
     }
 
     /**
-     * 产物槽刚放进一张奥术样板时，把它的九宫格内容反解回编码格（同 AE2 样板编码终端）。
+     * 产物槽刚放进一张奥术样板时，把它的九宫格、三个替换开关一起反解回编码格。
      *
-     * <p>只在网格为空时做：玩家手上正在编的东西不能被刚放进去的样板盖掉；网格非空时只给提示。
+     * <p>与 AE2 的样板编码终端一致：不看网格现有什么，直接覆盖。玩家编到一半的东西会让位，
      * 样板本身留在产物槽不动，改完直接点编码就是覆写。</p>
      */
     private void loadPlacedPattern() {
@@ -742,44 +792,67 @@ public class MenuArcaneEncodingTerminal extends MenuEssentiaTerminalBase impleme
         if (level == null) {
             return;
         }
-        ThEArcanePattern pattern = patternOutputPattern(level);
+        ItemStack encoded = patternOutput.getStackInSlot(0);
+        if (encoded.isEmpty()) {
+            return;
+        }
+        ThEArcanePattern pattern = ThEArcanePattern.ofItem(encoded, level.registryAccess());
         if (pattern == null) {
             return;
         }
-        if (!gridEmpty()) {
-            return;
-        }
         loadPatternIntoGrid(pattern);
+        // 三个开关是编码时写进样板自己的 CustomData 的：跟着样板一起恢复，
+        // 不然载进来的候选输入与 Vis 读数和编码时不是一回事。老样板没有这一段，保持界面现状。
+        if (ArcanePatternFlags.present(encoded)) {
+            ArcanePatternFlags.Flags flags = ArcanePatternFlags.read(encoded);
+            setSubstitution(flags.substitution());
+            setFluidSubstitution(flags.fluidSubstitution());
+            setEssentiaSubstitution(!flags.essentiaAspects().isEmpty());
+        }
         status = STATUS_LOADED;
     }
 
-    private static int outputSignature(ItemStack stack) {
+    /**
+     * 物品的内容哈希。{@code ItemStack} 没有覆写 {@code hashCode}，直接拿它算签名
+     * 等于拿身份哈希，每次都变；组件表的 {@code hashCode} 才是按内容算的。
+     */
+    private static int stackHash(ItemStack stack) {
         if (stack.isEmpty()) {
             return 0;
         }
-        return stack.copyWithCount(1).hashCode() * 31 + stack.getComponents().hashCode();
+        int hash = stack.getItem().hashCode();
+        hash = hash * 31 + stack.getCount();
+        return hash * 31 + stack.getComponents().hashCode();
     }
 
     /**
-     * 发现产物槽内容变了就把样板载回编码格。
+     * 发现产物槽内容变了才把样板载回编码格。比对用内容相等，不是每 tick 重载：
+     * 覆盖只发生在「刚放进去 / 换成另一张」这一刻，之后玩家改网格、按清除都不会被顶回来。
      *
      * <p>挂在勾子上的做法（{@code Slot#set}）漏掉自动化与槽同步两条路；AE2 也是靠库存变更
-     * 回调触发，这里用签名比对达到同样效果，且不依赖产物槽的库存宿主是谁。</p>
+     * 回调触发，这里用内容比对达到同样效果，且不依赖产物槽的库存宿主是谁。</p>
+     *
+     * <p>链路固定为「比对 → 记基线 → 载入」，三条约束都不能动：<br>
+     * 1. 比对必须用内容相等，且基线必须是 {@code copy()}。{@code ItemStack} 没覆写
+     * {@code hashCode}，拿它算签名等于每 tick 一个新值；基线存原引用时，槽内对象被就地修改会
+     * 让基线跟着变，漏判。<br>
+     * 2. 基线在载入之前推进：解析失败（空白样板、别的模组的样板）也要记下来，否则每 tick 重试。<br>
+     * 3. 本方法调 {@code broadcastChanges()} 时必须排在 {@code refreshPreview()} 之前——
+     * 载入会改九宫格，预览要按最终网格算。</p>
      */
     private void syncPatternOutput() {
         ItemStack stack = patternOutput.getStackInSlot(0);
-        int signature = outputSignature(stack);
-        if (signature == lastOutputSignature) {
+        if (ItemStack.matches(stack, lastOutputStack)) {
             return;
         }
-        lastOutputSignature = signature;
+        lastOutputStack = stack.copy();
         loadPlacedPattern();
     }
 
-    /** 写产物槽后同步签名，避免自己写进去的样板又触发一次载入。 */
+    /** 写产物槽后同步基准，避免自己写进去的样板又触发一次载入。 */
     private void setPatternOutput(ItemStack stack) {
         patternOutput.setItemDirect(0, stack);
-        lastOutputSignature = outputSignature(stack);
+        lastOutputStack = stack.copy();
     }
 
     /** 产物槽里那张样板对应的奥术样板；不是奥术样板或为空时返回 null。 */
@@ -800,15 +873,21 @@ public class MenuArcaneEncodingTerminal extends MenuEssentiaTerminalBase impleme
      */
     private void loadPatternIntoGrid(ThEArcanePattern pattern) {
         List<ItemStack> cells = pattern.grid();
+        List<ItemStack> wanted = new ArrayList<>(GRID_SIZE);
         for (int i = 0; i < GRID_SIZE; i++) {
-            ItemStack wanted = i < cells.size() ? cells.get(i) : ItemStack.EMPTY;
-            if (wanted.isEmpty() && i < pattern.cellCount()) {
+            ItemStack cell = i < cells.size() ? cells.get(i) : ItemStack.EMPTY;
+            if (cell.isEmpty() && i < pattern.cellCount()) {
                 List<ItemStack> choices = pattern.cellChoices(i);
                 if (!choices.isEmpty()) {
-                    wanted = choices.get(0);
+                    cell = choices.get(0);
                 }
             }
-            grid.setItemDirect(i, wanted.isEmpty() ? ItemStack.EMPTY : wanted.copyWithCount(1));
+            wanted.add(cell.isEmpty() ? ItemStack.EMPTY : cell.copyWithCount(1));
+        }
+        // 老样板里可能存着「未知魔力水晶碎片」：载回来时就换成具体水晶，玩家看到的就是要花的那种。
+        List<ItemStack> resolved = ArcaneCrystalFill.resolveCells(wanted, super.storage);
+        for (int i = 0; i < GRID_SIZE; i++) {
+            grid.setItemDirect(i, resolved.get(i));
         }
     }
 
@@ -835,6 +914,25 @@ public class MenuArcaneEncodingTerminal extends MenuEssentiaTerminalBase impleme
      * 按「允许替代品」重建样板：关掉时把九个格位标签清空。
      * 发布版 TECE 的记录没有 {@code withEncodingFlags}，只能在这里按公开构造器的契约重写。
      */
+    /** 编码格里的可替换容器 → 它装的要素；只收已声明标量且只装一味的容器。 */
+    private static java.util.Map<Integer, net.minecraft.resources.ResourceLocation> essentiaAspects(
+            List<ItemStack> cells) {
+        java.util.Map<Integer, net.minecraft.resources.ResourceLocation> aspects = new java.util.LinkedHashMap<>();
+        for (int cell = 0; cell < cells.size(); cell++) {
+            ItemStack stack = cells.get(cell);
+            if (!com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.EssentiaSubstitution
+                    .isSupported(stack)) {
+                continue;
+            }
+            var key = com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.EssentiaSubstitution
+                    .containedEssentia(stack);
+            if (key != null) {
+                aspects.put(cell, key.getId());
+            }
+        }
+        return aspects;
+    }
+
     private static ThEArcanePattern applySubstitution(ThEArcanePattern pattern, boolean substitutes) {
         if (substitutes) {
             return pattern;
@@ -884,8 +982,10 @@ public class MenuArcaneEncodingTerminal extends MenuEssentiaTerminalBase impleme
         if (isClientSide()) {
             return;
         }
-        for (int i = 0; i < GRID_SIZE && i < cells.size(); i++) {
-            grid.setItemDirect(i, cells.get(i));
+        // JEI 转移给的是配方里那份占位水晶，落格前先换成网络里的第一块具体水晶。
+        List<ItemStack> resolved = ArcaneCrystalFill.resolveCells(cells, super.storage);
+        for (int i = 0; i < GRID_SIZE && i < resolved.size(); i++) {
+            grid.setItemDirect(i, resolved.get(i));
         }
         status = STATUS_READY;
         broadcastChanges();
@@ -915,6 +1015,18 @@ public class MenuArcaneEncodingTerminal extends MenuEssentiaTerminalBase impleme
         }
     }
 
+    /** 界面上的「允许源质替代」开关。 */
+    public void setEssentiaSubstitution(boolean value) {
+        if (isClientSide()) {
+            sendClientAction(ACTION_SET_ESSENTIA_SUBSTITUTION, value);
+            return;
+        }
+        essentiaSubstitution = value;
+        if (storage != null) {
+            storage.setEncodingEssentiaSubstitution(value);
+        }
+    }
+
     public void selectPattern(int index) {
         if (isClientSide()) {
             sendClientAction(ACTION_SELECT, index);
@@ -936,6 +1048,8 @@ public class MenuArcaneEncodingTerminal extends MenuEssentiaTerminalBase impleme
             refreshState();
             refreshMirrors();
             maybeTopUpBlanks();
+            // 放在最后：载入样板会改网格，预览要按最终网格算。
+            refreshPreview();
         }
         super.broadcastChanges();
     }
@@ -963,28 +1077,14 @@ public class MenuArcaneEncodingTerminal extends MenuEssentiaTerminalBase impleme
     }
 
     /**
-     * 网格内容被服务端同步下来时重算产物预览。{@link #resultSlot} 是
-     * {@code PatternTermSlot}，只活在客户端：服务端算出来的东西没有同步通道，
-     * 而且服务端每 tick 翻一次配方表也不该做。
-     */
-    @Override
-    public void setItem(int slotId, int stateId, ItemStack stack) {
-        super.setItem(slotId, stateId, stack);
-        refreshPreview();
-    }
-
-    @Override
-    public void initializeContents(int stateId, List<ItemStack> items, ItemStack carried) {
-        super.initializeContents(stateId, items, carried);
-        refreshPreview();
-    }
-
-    /**
-     * 产物预览跟着网格走：格子里摆出能解析的奥术配方就显示产物，否则空着。
-     * 只在客户端算，且网格没动就不重翻配方表。
+     * 产物预览跟着网格走：格子里摆出能解析的奥术配方就显示产物、Vis 与要素消耗，否则清空。
+     *
+     * <p>从 AE2 的样板编码页搬来的是「菜单自己算」而不是「面板算」：配方表只在服务端翻，
+     * 结果经 {@link #previewOutput} 三个同步字段下发，客户端一帧只读值。
+     * 网格没动就不重翻配方表（签名比对）。</p>
      */
     private void refreshPreview() {
-        if (!isClientSide()) {
+        if (isClientSide()) {
             return;
         }
         int signature = gridSignature();
@@ -992,21 +1092,81 @@ public class MenuArcaneEncodingTerminal extends MenuEssentiaTerminalBase impleme
             return;
         }
         lastPreviewSignature = signature;
-        if (ThEArcanePattern.isGridEmpty(gridCells())) {
-            resultSlot.setResultItem(ItemStack.EMPTY);
+        ThEArcanePattern pattern = currentPattern();
+        ItemStack result = pattern == null ? ItemStack.EMPTY : pattern.result().copy();
+        resultSlot.setResultItem(result);
+        previewOutput = GenericStack.fromItemStack(result);
+        previewVis = pattern == null ? 0 : pattern.chargedVis();
+        previewAspects = encodeAspects(pattern);
+    }
+
+    /** 预览的要素消耗写成 {@code 注册名=数量;...}；顺序沿用样板自己的要素表。 */
+    private static String encodeAspects(@Nullable ThEArcanePattern pattern) {
+        if (pattern == null) {
+            return "";
+        }
+        StringBuilder out = new StringBuilder();
+        for (AspectInstance entry : pattern.crystals().entries()) {
+            String id = entry.aspect().unwrapKey().map(key -> key.location().toString()).orElse(null);
+            if (id == null) {
+                continue;
+            }
+            if (!out.isEmpty()) {
+                out.append(';');
+            }
+            out.append(id).append('=').append(entry.amount());
+        }
+        return out.toString();
+    }
+
+    /** 客户端把同步下来的预览填进展示槽：{@code PatternTermSlot} 只活在客户端，原版不会同步它。 */
+    public void applyPreview() {
+        if (!isClientSide()) {
             return;
         }
-        ThEArcanePattern pattern = currentPattern();
-        resultSlot.setResultItem(pattern == null ? ItemStack.EMPTY : pattern.result().copy());
+        ItemStack stack = previewOutput != null && previewOutput.what() instanceof AEItemKey key
+                ? key.getReadOnlyStack()
+                : ItemStack.EMPTY;
+        resultSlot.setResultItem(stack);
+    }
+
+    /** 客户端按同步下来的 id 串还原要素消耗；顺序与 {@link #previewAspects} 一致。 */
+    public List<AspectInstance> previewAspectInstances() {
+        if (previewAspects.isEmpty()) {
+            return List.of();
+        }
+        Level level = filledLevel();
+        if (level == null) {
+            return List.of();
+        }
+        var lookup = level.registryAccess().lookupOrThrow(IAspect.REGISTRY_KEY);
+        List<AspectInstance> out = new ArrayList<>();
+        for (String part : previewAspects.split(";")) {
+            int split = part.indexOf('=');
+            if (split <= 0) {
+                continue;
+            }
+            ResourceLocation id = ResourceLocation.tryParse(part.substring(0, split));
+            if (id == null) {
+                continue;
+            }
+            int amount;
+            try {
+                amount = Integer.parseInt(part.substring(split + 1));
+            } catch (NumberFormatException ignored) {
+                continue;
+            }
+            lookup.get(ResourceKey.create(IAspect.REGISTRY_KEY, id))
+                    .ifPresent(holder -> out.add(new AspectInstance(holder, Math.max(1, amount))));
+        }
+        return out;
     }
 
     /** 九格内容的一把哈希：格位、物品与数量都算进去。 */
     private int gridSignature() {
         int hash = 1;
         for (int i = 0; i < GRID_SIZE; i++) {
-            ItemStack stack = grid.getStackInSlot(i);
-            int cell = stack.isEmpty() ? 0 : stack.copyWithCount(1).hashCode() * 31 + stack.getCount();
-            hash = hash * 31 + cell;
+            hash = hash * 31 + stackHash(grid.getStackInSlot(i));
         }
         return hash;
     }
@@ -1025,7 +1185,7 @@ public class MenuArcaneEncodingTerminal extends MenuEssentiaTerminalBase impleme
     /** 把核心里的样板抄进只读槽位；只在核心内容变化时写。 */
     private void refreshMirrors() {
         ItemStack coreStack = core.getStackInSlot(PartArcaneEncodingTerminal.CORE_SLOT);
-        int signature = coreStack.isEmpty() ? 0 : coreStack.copyWithCount(1).hashCode() * 31 + coreStack.getComponents().hashCode();
+        int signature = stackHash(coreStack);
         if (signature == lastMirroredCore) {
             return;
         }
@@ -1079,7 +1239,13 @@ public class MenuArcaneEncodingTerminal extends MenuEssentiaTerminalBase impleme
             return null;
         }
         List<ItemStack> cells = gridCells();
-        return ThEArcanePattern.isGridEmpty(cells) ? null : ThEArcanePattern.resolveGrid(level, cells);
+        if (ThEArcanePattern.isGridEmpty(cells)) {
+            return null;
+        }
+        List<ItemStack> resolved = ArcaneCrystalFill.resolveCells(cells, null);
+        ThEArcanePattern pattern = ThEArcanePattern.resolveGrid(level, resolved);
+        // 奥术配方之外再认一类：没有配料表的特殊合成配方（世界盐就属于这类）。
+        return pattern != null ? pattern : SpecialCraftingPattern.resolve(level, resolved);
     }
 
     /** 编码网格是否为空；空网格下按钮改为删除选中样板。 */

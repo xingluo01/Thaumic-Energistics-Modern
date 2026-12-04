@@ -46,4 +46,14 @@ public interface ArcaneEncodingItemStorage extends ArcaneEncodingStorage {
     default void setEncodingFluidSubstitution(boolean value) {
         getItemStack().set(ArcaneEncodingDataComponents.FLUID_SUBSTITUTION.get(), value);
     }
+
+    @Override
+    default boolean encodingEssentiaSubstitution() {
+        return getItemStack().getOrDefault(ArcaneEncodingDataComponents.ESSENTIA_SUBSTITUTION.get(), false);
+    }
+
+    @Override
+    default void setEncodingEssentiaSubstitution(boolean value) {
+        getItemStack().set(ArcaneEncodingDataComponents.ESSENTIA_SUBSTITUTION.get(), value);
+    }
 }
