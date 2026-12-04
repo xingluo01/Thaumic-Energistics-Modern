@@ -963,21 +963,6 @@ public class MenuArcaneEncodingTerminal extends MenuEssentiaTerminalBase impleme
     }
 
     /**
-     * 源质行的可见性与交互性是两件事：可见性默认就开（见 {@code EssentiaVisibility}），
-     * 交互性只看升级槽里有没有卡。没卡的终端照样看得到源质，只是右键存不进去。
-     */
-    @Override
-    protected boolean essentiaAccessGranted() {
-        // 玩家看到的就是宿主自己的升级栏；AE2 菜单按它构建。
-        return getHost().getUpgrades().isInstalled(TECEItems.ESSENTIA_ACCESS_CARD.get());
-    }
-
-    /** 屏幕问它只为隐藏手势；服务端在动东西之前会再问一次。 */
-    public boolean hasEssentiaAccessCard() {
-        return essentiaAccessGranted();
-    }
-
-    /**
      * 网格内容被服务端同步下来时重算产物预览。{@link #resultSlot} 是
      * {@code PatternTermSlot}，只活在客户端：服务端算出来的东西没有同步通道，
      * 而且服务端每 tick 翻一次配方表也不该做。

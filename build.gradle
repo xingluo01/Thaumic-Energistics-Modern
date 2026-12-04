@@ -111,6 +111,9 @@ def thaumaturgeDependency = providers.gradleProperty('thaumaturge_jar').isPresen
 dependencies {
     compileOnly("de.mari_023:ae2wtlib_api:${ae2wtlib_api_version}") { transitive = false }
     compileOnly 'org.jspecify:jspecify:1.0.0'
+    // 只借 AE2JEI 整合的 IngredientConverter API 做编译；运行期不存在时本模组的
+    // 源质转换器不会被注册，故不进成品依赖清单。
+    compileOnly("curse.maven:ae2-jei-integration-1074338:${ae2jei_cf_file_id}") { transitive = false }
 
     // AE2WTLib 是强依赖：无线编码终端直接复用它的通用终端，不再自带独立实现。
     // api 类由该 jar 的 jar-in-jar 提供，编译期仍用上面那条 compileOnly 的 api 坐标。
@@ -135,13 +138,15 @@ dependencies {
     // 全部只进 dev 运行期，不进成品 jar。
 
     // AE2 条件组：JEI 侧桥接，机器配方与终端搜索同步的实测环境。
-    localRuntime "curse.maven:ae2-jei-integration-1074338:7727898"
+    localRuntime "curse.maven:ae2-jei-integration-1074338:${ae2jei_cf_file_id}"
 
     // 标准基线（双端）与 Thaumaturge 生态验证组。
     localRuntime 'curse.maven:ae2-pattern-disk-1698612:9384288'
     localRuntime 'curse.maven:architectury-api-419699:8492726'
     localRuntime 'curse.maven:ftb-library-404465:9350706'
     localRuntime 'curse.maven:geckolib-388172:8893490'
+    // Thaumaturge JEI Research：研究条目与 JEI 的桥接，用于验证研究解锁与配方展示。
+    localRuntime 'curse.maven:thaumaturge-jei-research-1837090:9867151'
     localRuntime 'curse.maven:thaumaturge-tinkerer-port-of-thaumic-tinkerer-1774168:9722509'
     localRuntime 'curse.maven:thaumic-bases-unofficial-293406:9582970'
     localRuntime 'curse.maven:void-inspire-1811959:9714275'

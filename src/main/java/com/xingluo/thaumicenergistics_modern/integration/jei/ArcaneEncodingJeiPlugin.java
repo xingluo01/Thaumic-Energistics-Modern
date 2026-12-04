@@ -5,6 +5,7 @@ import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.registration.IRecipeTransferRegistration;
 import net.minecraft.resources.ResourceLocation;
+import net.neoforged.fml.ModList;
 
 /**
  * 真正的 JEI 插件类，只由 JEI 扫描 {@code @JeiPlugin} 发现并加载。
@@ -25,6 +26,12 @@ public final class ArcaneEncodingJeiPlugin implements IModPlugin {
     /** 构造时打一行日志，便于区分"没被加载"和"加载了但沉默"。 */
     public ArcaneEncodingJeiPlugin() {
         ThaumicEnergisticsModern.LOGGER.info("JEI 插件已构造 ({})", UID);
+        // 源质 key 的 JEI 配料转换要登记到 AE2 JEI 整合的注册表里；整合缺席时整段跳过，
+        // 否则解析到该整合的类型会抛 NoClassDefFoundError。AE2JEI_MOD_ID 是编译期常量，
+        // 取它不会触发 Ae2JeiEssentiaBridge 的类加载。
+        if (ModList.get().isLoaded(Ae2JeiEssentiaBridge.AE2JEI_MOD_ID)) {
+            Ae2JeiEssentiaBridge.registerIfAbsent();
+        }
     }
 
     @Override

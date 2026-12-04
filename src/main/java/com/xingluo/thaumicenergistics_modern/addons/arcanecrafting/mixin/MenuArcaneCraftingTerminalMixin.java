@@ -7,6 +7,8 @@ import appeng.api.stacks.AEItemKey;
 import appeng.api.storage.ITerminalHost;
 import appeng.api.storage.MEStorage;
 import appeng.api.storage.StorageHelper;
+import appeng.menu.SlotSemantics;
+import appeng.menu.slot.AppEngSlot;
 import appeng.util.inv.PlayerInternalInventory;
 import com.beiwu.thaumicenergistics_ce.compat.thaumaturge.TcWorkbench;
 import com.beiwu.thaumicenergistics_ce.menu.MenuArcaneCraftingTerminal;
@@ -19,11 +21,13 @@ import com.xingluo.thaumicenergistics_modern.addons.arcanecrafting.ArcanePayment
 import com.xingluo.thaumicenergistics_modern.addons.arcanecrafting.ModernArcaneCraftAccess;
 import com.xingluo.thaumicenergistics_modern.mixin.MEStorageMenuAccessor;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
@@ -35,6 +39,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * 付费偏好跟随宿主：TECE 2.7.6 写玩家 NBT，这里在菜单创建时读宿主、
@@ -198,5 +203,42 @@ public abstract class MenuArcaneCraftingTerminalMixin {
             return;
         }
         menu.fillRecipeCrystals(recipeId);
+    }
+
+    /**
+     * 源质访问恒开：终端不再要求插源质访问卡。
+     *
+     * <p>上游这条判定同时决定三件事——源质行是否显示（{@code EssentiaVisibility}）、
+     * 手势是否启用（{@code ScreenArcaneCraftingTerminal.essentiaGesturesAtAll}）、
+     * 容器策略是否放行（{@code EssentiaContainerStrategy.menuAllows}）。
+     * 在这一处返回 true，三处一起放开，不用分别补丁。</p>
+     */
+    @Inject(method = "essentiaAccessGranted", at = @At("HEAD"), cancellable = true, remap = false)
+    private void modern$grantEssentiaAlways(CallbackInfoReturnable<Boolean> cir) {
+        cir.setReturnValue(true);
+    }
+
+    /**
+     * 部件版终端的第二个升级槽是上游给源质访问卡留的。卡退场之后这一格永远空着，
+     * 面板上只会让人以为漏装了什么，所以空着就收起来；格里还有卡（老存档）时保持可见，
+     * 让玩家能拿出来，拿走后的下一帧自然消失。
+     *
+     * <p>只处理部件版：无线版与通用终端的两个槽是 AE2/AE2WTLib 的通用升级槽
+     * （能量卡、量子桥卡等），收掉会连带少掉一格真正能用的位置。</p>
+     */
+    @Inject(method = "updateUpgradeSlotVisibility", at = @At("TAIL"), remap = false)
+    private void modern$hideUnusedAccessCardSlot(CallbackInfo ci) {
+        var menu = (MenuArcaneCraftingTerminal) (Object) this;
+        if (menu.part() == null) {
+            return;
+        }
+        List<Slot> slots = menu.getSlots(SlotSemantics.UPGRADE);
+        if (slots.size() < 2) {
+            return;
+        }
+        Slot cardSlot = slots.get(1);
+        if (cardSlot.getItem().isEmpty() && cardSlot instanceof AppEngSlot appEng) {
+            appEng.setSlotEnabled(false);
+        }
     }
 }

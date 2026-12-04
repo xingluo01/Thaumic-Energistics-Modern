@@ -1,0 +1,62 @@
+{
+  "category": "thaumicenergistics_modern:thaumicenergistics_modern",
+  "name": "tc.research_name.ALCHEMICALFURNACEINTERFACE",
+  "parents": [
+    "thaumaturge:advanced_alchemical_furnace",
+    "thaumicenergistics_modern:arcane_encoding_terminal"
+  ],
+  "column": 3,
+  "row": -1,
+  "meta": [
+    "round"
+  ],
+  "icons": [
+    "thaumicenergistics_modern:alchemical_furnace_interface"
+  ],
+  "stages": [
+    {
+      "text": "tc.research_text.ALCHEMICALFURNACEINTERFACE.stage.1",
+      "required_knowledge": [
+        {
+          "type": "theory",
+          "category": "thaumicenergistics_modern:thaumicenergistics_modern",
+          "amount": 1
+        },
+        {
+          "type": "observation",
+          "category": "thaumicenergistics_modern:thaumicenergistics_modern",
+          "amount": 1
+        }
+      ],
+      "craft": [
+        {
+          "items": [
+            "thaumaturge:advanced_alchemical_construct"
+          ],
+          "amount": 1
+        }
+      ],
+      "recipes": [
+        "thaumicenergistics_modern:alchemical_furnace_interface"
+      ]
+    },
+    {
+      "text": "tc.research_text.ALCHEMICALFURNACEINTERFACE.stage.2"
+    }
+  ],
+  "note_aspects": [
+    {
+      "aspect": "thaumaturge:machina",
+      "amount": 2
+    },
+    {
+      "aspect": "thaumaturge:fabrico",
+      "amount": 2
+    },
+    {
+      "aspect": "thaumaturge:ordo",
+      "amount": 1
+    }
+  ],
+  "complexity": 2
+}

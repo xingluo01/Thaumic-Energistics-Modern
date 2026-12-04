@@ -7,12 +7,10 @@ import appeng.core.definitions.AEItems;
 import appeng.items.parts.PartModelsHelper;
 import appeng.items.tools.powered.WirelessTerminalItem;
 import com.beiwu.thaumicenergistics_ce.item.QuantumTerminalSupport;
-import com.beiwu.thaumicenergistics_ce.registry.TECEItems;
 import com.xingluo.thaumicenergistics_modern.ThaumicEnergisticsModern;
 import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.integration.ae2wtlib.AE2WTIntegration;
 import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.item.ItemArcaneEncodingTerminal;
 import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.menu.MenuArcaneEncodingTerminal;
-import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.network.ArcaneCrystalFillPayload;
 import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.network.ArcaneEncodingFillPayload;
 import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.part.PartArcaneEncodingTerminal;
 import java.util.ArrayList;
@@ -133,18 +131,12 @@ public final class ArcaneEncodingAddon {
         var registrar = event.registrar(PAYLOAD_VERSION);
         registrar.playToServer(ArcaneEncodingFillPayload.TYPE, ArcaneEncodingFillPayload.CODEC,
                 (payload, context) -> payload.handle(context.player()));
-        registrar.playToServer(ArcaneCrystalFillPayload.TYPE, ArcaneCrystalFillPayload.CODEC,
-                (payload, context) -> payload.handle(context.player()));
     }
 
     private static void onCommonSetup(FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
             GridLinkables.register(WIRELESS_ITEM.get(), WirelessTerminalItem.LINKABLE_HANDLER);
-            // 访问卡让编码终端看见并存取网络源质；名称键走语言文件，不内联玩家可见文案。
-            Upgrades.add(TECEItems.ESSENTIA_ACCESS_CARD.get(), ITEM.get(), 1,
-                    "item.thaumicenergistics_modern.arcane_encoding_terminal");
-            Upgrades.add(TECEItems.ESSENTIA_ACCESS_CARD.get(), WIRELESS_ITEM.get(), 1,
-                    "item.thaumicenergistics_modern.wireless_arcane_encoding_terminal");
+            // 源质交互恆开：终端不再把源质访问卡当作前置，升级槽里也就不登记这张卡。
             var quantumCard = QuantumTerminalSupport.card();
             if (quantumCard != null && quantumCard != net.minecraft.world.item.Items.AIR) {
                 Upgrades.add(quantumCard, WIRELESS_ITEM.get(), 1);

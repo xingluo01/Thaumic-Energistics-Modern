@@ -82,14 +82,14 @@ public class PartArcaneEncodingTerminal extends AbstractTerminalPart implements 
     private final AppEngInternalInventory patternOutput = new AppEngInternalInventory(this, 1);
 
     /**
-     * 这个终端只开一个升级槽，给源质访问卡：插上才能看见网络源质、
-     * 右键安瓿才存得进去。以前一个槽都不开，编码终端看上去像个「没有升级」的黑盒。
+     * 不设升级槽：源质访问卡退场后，编码终端没有任何可用卡
+     * （vis 连接卡只对合成终端有意义，编码不付 vis）。留一个空槽只会让人以为漏装了什么。
      */
     private final IUpgradeInventory upgrades =
             UpgradeInventories.forMachine(getPartItem(), UPGRADE_SLOTS, this::onUpgradesChanged);
 
-    /** 和合成终端一样的单槽；写常量是为了让登记那一边有同一个数字可用。 */
-    public static final int UPGRADE_SLOTS = 1;
+    /** 固定 0：槽位一旦要恢复，改这里；AE2 的升级库存支持 0 槽。 */
+    public static final int UPGRADE_SLOTS = 0;
 
     /** 被选中的知识核心样板下标；-1 表示没有选中。 */
     private int selectedPattern = -1;

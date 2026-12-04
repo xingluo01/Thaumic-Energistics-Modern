@@ -117,6 +117,7 @@
 | 本体（跳过重复） | AE2、GuideME、JEI、Jade、Curios、Thaumaturge、TECE | `implementation` |
 | AE2 条件组 | AE2WTLib、AE2-JEI Integration | `localRuntime` |
 | Thaumaturge 条件组 | GeckoLib（硬前置）、Thaumic Bases、Tinkerer 移植、Forsaken Magic、Void Inspire | `localRuntime` |
+| JEI 研究桥接 | Thaumaturge JEI Research（`thaumaturge_jei` 0.1.0，基于 `curse.maven:thaumaturge-jei-research-1837090:9867151`；自有附属，按玩家研究进度在 JEI 披露研究条目） | `localRuntime` |
 | 标准基线 | Architectury、FTB Library、Spark、ModernFix、KubeJS + Rhino、JustEnoughCharacters、Polymorph、AE2 Pattern Disk、AE2 Omni Cells、Cloth Config | `localRuntime` |
 | 客户端专属 | Sodium、Modern UI、ItemZoomer、Jade Addons、Fusion Connected Textures、Mod Menu、MezzConfig / GUI | `clientLocalRuntime` |
 

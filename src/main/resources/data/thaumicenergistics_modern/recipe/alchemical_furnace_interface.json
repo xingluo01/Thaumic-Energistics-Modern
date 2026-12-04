@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "a": {
+      "item": "ae2:quartz_glass"
+    },
+    "b": {
+      "item": "thaumaturge:advanced_alchemical_construct"
+    },
+    "c": {
+      "item": "ae2:interface"
+    }
+  },
+  "pattern": [
+    "bab",
+    "aca",
+    "bab"
+  ],
+  "result": {
+    "count": 1,
+    "id": "thaumicenergistics_modern:alchemical_furnace_interface"
+  }
+}

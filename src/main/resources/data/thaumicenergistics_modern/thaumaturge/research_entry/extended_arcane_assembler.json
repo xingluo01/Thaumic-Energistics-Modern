@@ -5,8 +5,8 @@
     "thaumicenergistics_modern:arcane_encoding_terminal",
     "~thaumicenergistics_ce:arcane_assembler"
   ],
-  "column": 1,
-  "row": 3,
+  "column": -1,
+  "row": -1,
   "meta": [
     "round"
   ],

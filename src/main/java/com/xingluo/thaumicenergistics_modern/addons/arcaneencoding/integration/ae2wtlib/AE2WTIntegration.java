@@ -75,10 +75,7 @@ public final class AE2WTIntegration {
             if (universalTerminal == net.minecraft.world.item.Items.AIR) {
                 return;
             }
-            appeng.api.upgrades.Upgrades.add(
-                    com.beiwu.thaumicenergistics_ce.registry.TECEItems.ESSENTIA_ACCESS_CARD.get(),
-                    universalTerminal,
-                    1);
+            // 源质交互恆开，通用终端同样不再登记源质访问卡；只保留灵气连接卡。
             appeng.api.upgrades.Upgrades.add(
                     com.beiwu.thaumicenergistics_ce.registry.TECEItems.VIS_CONNECTION_CARD.get(),
                     universalTerminal,

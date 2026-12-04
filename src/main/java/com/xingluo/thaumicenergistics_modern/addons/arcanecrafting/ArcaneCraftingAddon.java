@@ -4,41 +4,32 @@ import appeng.core.AppEng;
 import appeng.parts.PartModel;
 import com.beiwu.thaumicenergistics_ce.part.PartArcaneCraftingTerminal;
 import com.xingluo.thaumicenergistics_modern.addons.arcanecrafting.mixin.PartArcaneCraftingTerminalModelAccessor;
+import com.xingluo.thaumicenergistics_modern.addons.arcanecrafting.network.ArcaneGridFillPayload;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 /** 奥术合成终端增强入口。行为通过附加 mixin 挂接 TECE 2.7.6+，本类只负责注册自有组件。 */
 public final class ArcaneCraftingAddon {
 
+    /** 与本模组其它网络包共用一条通道，版本号取同一个值。 */
+    private static final String PAYLOAD_VERSION = "1";
+
     private ArcaneCraftingAddon() {}
 
-    /** 在 @Mod 构造器中调用；注册持久化所需的数据组件与升级卡。 */
+    /** 在 @Mod 构造器中调用；注册持久化所需的数据组件与网络包。 */
     public static void register(IEventBus bus) {
         ModernAddonComponents.register(bus);
-        bus.addListener(ArcaneCraftingAddon::onCommonSetup);
+        bus.addListener(ArcaneCraftingAddon::onRegisterPayloads);
     }
 
     /**
-     * 把源质访问卡登记到合成终端（部件版与无线版）。
-     *
-     * <p>AE2 的升级表按「机器 + 卡」覆盖，重复登记幂等。部件版上游已登记；无线版走
-     * AE2WTLib 通用终端，需要单独补。</p>
+     * 九宫格填充走自有包，绕开 AE2 的二次解析（那一步按物品、不按组件解析模板，
+     * 会把六种水晶抹平成同一种）。包只由 JEI 转移与 Ctrl 放行两处发出。
      */
-    private static void onCommonSetup(net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent event) {
-        event.enqueueWork(() -> {
-            var card = com.beiwu.thaumicenergistics_ce.registry.TECEItems.ESSENTIA_ACCESS_CARD.get();
-            // 第 4 个参数是「卡 tooltip 里怎么称呼这台机器」的分组键。上游给部件版登记时
-            // 没传，卡片提示里看不到本终端，玩家会以为没登记。这里补名称键。
-            appeng.api.upgrades.Upgrades.add(
-                    card,
-                    com.beiwu.thaumicenergistics_ce.registry.TECEItems.ARCANE_CRAFTING_TERMINAL.get(),
-                    1,
-                    "item.thaumicenergistics_ce.arcane_crafting_terminal");
-            appeng.api.upgrades.Upgrades.add(
-                    card,
-                    com.beiwu.thaumicenergistics_ce.registry.TECEItems.WIRELESS_ARCANE_CRAFTING_TERMINAL.get(),
-                    1,
-                    "item.thaumicenergistics_ce.wireless_arcane_crafting_terminal");
-        });
+    private static void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
+        event.registrar(PAYLOAD_VERSION)
+                .playToServer(ArcaneGridFillPayload.TYPE, ArcaneGridFillPayload.CODEC,
+                        (payload, context) -> payload.handle(context.player()));
     }
 
     /**

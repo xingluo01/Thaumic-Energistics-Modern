@@ -16,5 +16,6 @@ icon: thaumicenergistics_modern:arcane_encoding_terminal
 - [存储档位](vis-storage-tiers.md)：十档元件一览。
 - [灵气与光环部件](vis-aura.md)：释放器、汲取器、接收器。
 - [拓展灵气部件](vis-aura-extended.md)：四倍速度，覆盖九块地。
+- [荒古炼金炉代理接口](alchemical-furnace-interface.md)：用样板供应器投料，再由喷嘴上的总线把源质收回网络。
 
 <SubPages />

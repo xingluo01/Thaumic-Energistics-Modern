@@ -270,12 +270,11 @@ public class ScreenArcaneEncodingTerminal extends ScreenEssentiaTerminalBase<Men
     }
 
     /**
-     * 装了源质访问卡才有罐与药瓶手势：存储栏里的源质行、右键安瓿存取都归这个开关管。
-     * 每次点击重新问，不缓存：卡被取出后下一次点击就没手势了。
+     * 源质手势恆开：终端不再要求源质访问卡，存储栏的源质行与右键安瓿存取始终可用。
      */
     @Override
     protected boolean essentiaGesturesAtAll() {
-        return menu.hasEssentiaAccessCard();
+        return true;
     }
 
     /** 和清空按钮同一套：半尺寸 + 去掉底框，缺任一项都会画成压满整格的大图标。 */

@@ -9,11 +9,20 @@
     "OccultMonitorAutoInfusionMixin",
     "OccultMonitorBlockMixin",
     "EssentiaKeyDisplayNameMixin",
+    "EssentiaVisibilityMixin",
+    "UpgradesEssentiaCardMixin",
+    "EssentiaVesselDecorationMixin",
+    "MenuEssentiaTerminalFillMixin",
     "CraftingServiceResearchGateMixin"
   ],
   "client": [
     "RepoAccessor",
-    "ArcaneEncodingUpgradeTooltipMixin"
+    "ArcaneEncodingUpgradeTooltipMixin",
+    "MEStorageScreenEssentiaGestureMixin",
+    "AEBaseScreenEssentiaReleaseMixin",
+    "EssentiaTerminalScreenConsumeMixin",
+    "EssentiaTerminalContainerClickMixin",
+    "ScreenEssentiaTerminalFillMixin"
   ],
   "injectors": {
     "defaultRequire": 1

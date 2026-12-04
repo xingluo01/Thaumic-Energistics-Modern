@@ -1,11 +1,14 @@
 package com.xingluo.thaumicenergistics_modern;
 
+import com.xingluo.thaumicenergistics_modern.addons.alchemicalfurnace.AlchemicalFurnaceInterfaceAddon;
 import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.ArcaneEncodingAddon;
 import com.xingluo.thaumicenergistics_modern.addons.arcanecrafting.ArcaneCraftingAddon;
 import com.xingluo.thaumicenergistics_modern.addons.extendedassembler.ExtendedAssemblerAddon;
 import com.xingluo.thaumicenergistics_modern.addons.infusion.InfusionAddon;
 import com.xingluo.thaumicenergistics_modern.addons.visstorage.VisStorageAddon;
+import com.xingluo.thaumicenergistics_modern.essentia.EssentiaGestureAddon;
 import com.xingluo.thaumicenergistics_modern.integration.jei.ModernJeiPlugin;
+import com.xingluo.thaumicenergistics_modern.integration.thaumaturge.FurnaceEssentiaAccess;
 import com.xingluo.thaumicenergistics_modern.registry.ModernCreativeTab;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
@@ -25,9 +28,12 @@ public final class ThaumicEnergisticsModern {
     public ThaumicEnergisticsModern(IEventBus modEventBus, ModContainer container) {
         ArcaneEncodingAddon.register(modEventBus);
         ArcaneCraftingAddon.register(modEventBus);
+        EssentiaGestureAddon.register(modEventBus);
         VisStorageAddon.register(modEventBus);
         ExtendedAssemblerAddon.register(modEventBus);
         InfusionAddon.register(modEventBus);
+        AlchemicalFurnaceInterfaceAddon.register(modEventBus);
+        FurnaceEssentiaAccess.register(modEventBus);
         ModernCreativeTab.register(modEventBus);
         ModernJeiPlugin.init();
         modEventBus.addListener(ThaumicEnergisticsModern::onClientSetup);

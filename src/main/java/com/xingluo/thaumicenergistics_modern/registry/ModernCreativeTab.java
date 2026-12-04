@@ -1,6 +1,7 @@
 package com.xingluo.thaumicenergistics_modern.registry;
 
 import com.xingluo.thaumicenergistics_modern.ThaumicEnergisticsModern;
+import com.xingluo.thaumicenergistics_modern.addons.alchemicalfurnace.AlchemicalFurnaceInterfaceAddon;
 import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.ArcaneEncodingAddon;
 import com.xingluo.thaumicenergistics_modern.addons.extendedassembler.ExtendedAssemblerAddon;
 import com.xingluo.thaumicenergistics_modern.addons.visstorage.VisStorageAddon;
@@ -34,6 +35,7 @@ public final class ModernCreativeTab {
                         output.accept(VisStorageAddon.EXTENDED_VIS_EMITTER.get());
                         output.accept(VisStorageAddon.EXTENDED_VIS_COLLECTOR.get());
                         output.accept(ExtendedAssemblerAddon.BLOCK_ITEM.get());
+                        output.accept(AlchemicalFurnaceInterfaceAddon.BLOCK_ITEM.get());
                     })
                     .build());
 
