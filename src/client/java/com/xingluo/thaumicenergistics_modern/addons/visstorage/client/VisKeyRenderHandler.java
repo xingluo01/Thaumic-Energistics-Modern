@@ -28,7 +28,9 @@ public final class VisKeyRenderHandler implements AEKeyRenderHandler<VisKey> {
         if (aspect == null) {
             return;
         }
-        AspectRendering.renderGui(graphics, minecraft.font, x, y, aspect, 1.0F);
+        // 最后一个参数是「要素数量」而不是缩放：传正数会在图标角上多印一个数字，
+        // 终端自己还会再画一层真实数量。这里传 0，只画图标。
+        AspectRendering.renderGui(graphics, minecraft.font, x, y, aspect, 0.0F);
     }
 
     @Override

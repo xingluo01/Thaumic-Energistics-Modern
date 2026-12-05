@@ -234,15 +234,16 @@ public abstract class ScreenArcaneCraftingTerminalMixin {
             }
             int slotX = geometry.modern$leftPos() + slot.x;
             int slotY = geometry.modern$topPos() + slot.y;
-            // scale 是倍数，1.0 即 16px，正好铺满槽位。
-            AspectRendering.renderGui(graphics, font, slotX, slotY, aspect, 1.0F);
+            // 最后一个参数是要素数量而不是缩放：传 1.0 会在图标角上多印一个 1，
+            // 与右下角的 vis 读数重叠。传 0 只画图标，数字留给下面的读数。
+            AspectRendering.renderGui(graphics, font, slotX, slotY, aspect, 0.0F);
             String text = modern$visText(cost.centivis());
             float textScale = 0.55F;
             int textWidth = Math.round(font.width(text) * textScale);
             int textHeight = Math.round(font.lineHeight * textScale);
-            // 堆叠数已由 SlotDecorationsMixin 关掉，右下角只留给 vis 读数。
-            int boxX = slotX + 16 - textWidth - 1;
-            int boxY = slotY + 16 - textHeight - 1;
+            // 堆叠数已由 AbstractContainerScreenMixin 关掉，右下角只留给 vis 读数。
+            int boxX = slotX + 16 - textWidth;
+            int boxY = slotY + 16 - textHeight;
             graphics.pose().pushPose();
             graphics.pose().translate(boxX, boxY, 300.0F);
             graphics.pose().scale(textScale, textScale, 1.0F);
