@@ -2,6 +2,8 @@ package com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.integration.
 
 import appeng.menu.locator.ItemMenuHostLocator;
 import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.ArcaneEncodingAddon;
+import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.ArcaneEncodingDataComponents;
+import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.ArcaneEncodingMode;
 import de.mari_023.ae2wtlib.api.terminal.ItemWT;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.MenuType;
@@ -37,6 +39,10 @@ public class AE2WTArcaneEncodingTerminalItem extends ItemWT {
 
     @Override
     public MenuType<?> getMenuType(ItemMenuHostLocator locator, Player player) {
-        return ArcaneEncodingAddon.WIRELESS_MENU.get();
+        // 形态存在物品组件上：打开哪一套容器由它决定，切换形态也是换这个类型重开。
+        ItemStack stack = locator.locateItem(player);
+        ArcaneEncodingMode mode = ArcaneEncodingMode.byValue(stack.getOrDefault(
+                ArcaneEncodingDataComponents.MODE.get(), ArcaneEncodingMode.KNOWLEDGE_CORE.value()));
+        return ArcaneEncodingAddon.menuTypeFor(true, mode);
     }
 }

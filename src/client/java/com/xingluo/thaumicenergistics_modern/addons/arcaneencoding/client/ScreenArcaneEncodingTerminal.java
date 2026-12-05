@@ -7,14 +7,11 @@ import appeng.client.gui.style.ScreenStyle;
 import appeng.client.gui.style.WidgetStyle;
 import appeng.client.gui.widgets.ActionButton;
 import appeng.client.gui.widgets.ToggleButton;
-import appeng.client.gui.me.common.Repo;
-import appeng.menu.me.common.IClientRepo;
 import com.leclowndu93150.thaumaturge.api.aspect.AspectInstance;
 import com.leclowndu93150.thaumaturge.api.client.AspectRendering;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
@@ -26,15 +23,16 @@ import com.beiwu.thaumicenergistics_ce.client.gui.ScreenEssentiaTerminalBase;
 import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.ArcaneEncodingMode;
 import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.EssentiaSubstitution;
 import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.menu.MenuArcaneEncodingTerminal;
-import com.xingluo.thaumicenergistics_modern.mixin.RepoAccessor;
 
 /**
- * ME 奥术编码终端。
+ * ME 奥术编码终端界面。
  *
- * <p>布局全部由样式文档描述：两种编码模式各有一份文档（{@code arcane_encoding_terminal.json} 与
- * {@code arcane_encoding_terminal_standard.json}），底板、样板面板、空槽覆盖层都是文档里的
- * {@code images} + 背景面板控件，槽位显隐用文档的 {@code hidden}，网络工具面板的坐标也各写各的。
- * 本类只负责：按模式挑文档、把文档里的控件挂上去、画随数据变化的 Vis 与要素读数。</p>
+ * <p>两种形态各是<b>一套菜单类型 + 一份样式文档</b>：本类按菜单自带的形态挑文档，
+ * 文档只声明自己那组槽，不存在「同一份文档遮另一半槽」的 {@code hidden}。
+ * 切换形态由菜单换成另一个类型重开容器，客户端跟着开屏包被动换一个新界面——
+ * 本类不重建界面、不做首帧抑制，也就没有原地换布局的那一帧。</p>
+ *
+ * <p>本类只负责：按形态挑文档、把文档里的控件挂上去、画随数据变化的 Vis 与要素读数。</p>
  */
 public class ScreenArcaneEncodingTerminal extends ScreenEssentiaTerminalBase<MenuArcaneEncodingTerminal> {
 
@@ -47,34 +45,19 @@ public class ScreenArcaneEncodingTerminal extends ScreenEssentiaTerminalBase<Men
     /** 要素消耗条带的控件名：图标在这一格里从左往右排。 */
     private static final String ASPECT_COSTS = "aspectCosts";
 
-    /** 右侧知识核心样板面板的控件名；JEI 避让区要用它的尺寸。 */
+    /** 形态专属面板的控件名：核心形态是右侧 21 格样板面板，标准形态是产物槽外框。 */
     private static final String MODE_PANEL = "modePanel";
 
     /** 六种元要素，条带最多排这么多。 */
     private static final int ASPECT_MAX = 6;
 
     /**
-     * 样式文档基名（不含 {@code _standard} 后缀）。面板版、无线版、AE2WTLib 通用终端版各一个，
-     * 切模式时按同一个基名换成后缀版本。
+     * 样式文档基名（不含 {@code _standard} 后缀）。面板版、无线版、AE2WTLib 通用终端版各一个；
+     * 后缀取自菜单自带的形态，一个界面实例只会用到其中一份。
      */
     protected final String styleBase;
 
-    /** 构造器收到的终端名，重建界面时要原样再传一次。 */
-    protected final Component terminalTitle;
-
-    protected final Inventory playerInventory;
-
-    /** 当前这份文档对应的模式；与菜单同步值不一致时重建界面。 */
-    protected final ArcaneEncodingMode styleMode;
-
-    /** 编码按钮。做成 AE2 那样的 16x16 图标按钮：核心槽底下只有 48px 宽，放不下文字。 */
-    private ActionButton encodeButton;
-
-    /** AE2 合成编码页同款小叉：清空编码网格。 */
-    private ActionButton clearButton;
-
-    /** 允许替代品：配方材料写的是标签时，样板收下整个标签而不只是显示的那个成员。 */
-    private ToggleButton substitutionsButton;
+    /** 允许替代品：配方材料写的是标签时，样板收下整个标签而不只是显示的那个成员。 */    private ToggleButton substitutionsButton;
 
     /** 允许流体替代：桶装输入可以用网络里的流体顶替。 */
     private ToggleButton fluidSubstitutionsButton;
@@ -88,25 +71,13 @@ public class ScreenArcaneEncodingTerminal extends ScreenEssentiaTerminalBase<Men
      */
     public ScreenArcaneEncodingTerminal(
             MenuArcaneEncodingTerminal menu, Inventory inventory, Component title, String styleBase) {
-        this(menu, inventory, title, styleBase, menu.currentMode());
-    }
-
-    protected ScreenArcaneEncodingTerminal(
-            MenuArcaneEncodingTerminal menu,
-            Inventory inventory,
-            Component title,
-            String styleBase,
-            ArcaneEncodingMode mode) {
         // 标题在这里换掉，不能放到 init() 里：MEStorageScreen.updateBeforeRender() 每帧
         // 都会把构造器传进来的 title 写回 dialog_title。机器的用途交给样式里的副标题去说。
-        super(menu, inventory, Component.translatable("gui.ae2.Terminal"), loadStyle(styleBase, mode));
+        super(menu, inventory, Component.translatable("gui.ae2.Terminal"), loadStyle(styleBase, menu.currentMode()));
         this.styleBase = styleBase;
-        this.terminalTitle = title;
-        this.playerInventory = inventory;
-        this.styleMode = mode;
 
         // 状态走 tooltip 第二行，不写按钮上：那一格只有 16px，长文案会压到左边的编码网格。
-        encodeButton = new ActionButton(ActionItems.ENCODE, menu::encode) {
+        ActionButton encodeButton = new ActionButton(ActionItems.ENCODE, menu::encode) {
             @Override
             public List<Component> getTooltipMessage() {
                 return encodeTooltip();
@@ -116,7 +87,7 @@ public class ScreenArcaneEncodingTerminal extends ScreenEssentiaTerminalBase<Men
 
         // 与 AE2 CraftingEncodingPanel 完全一致：ActionItems.S_CLOSE（Icon.S_CLEAR，8x8）
         // 加半尺寸、去底框。这三项缺一不可，换成 CLOSE 会画成 16x16 的大叉。
-        clearButton = new ActionButton(ActionItems.S_CLOSE, menu::clearGrid);
+        ActionButton clearButton = new ActionButton(ActionItems.S_CLOSE, menu::clearGrid);
         clearButton.setHalfSize(true);
         clearButton.setDisableBackground(true);
         widgets.add("craftingClearPattern", clearButton);
@@ -151,20 +122,19 @@ public class ScreenArcaneEncodingTerminal extends ScreenEssentiaTerminalBase<Men
                 Component.translatable("gui.thaumicenergistics_modern.arcane_encoding_terminal.essentia_substitution.off.1")));
         widgets.add("craftingEssentiaSubstitutions", essentiaSubstitutionsButton);
 
-        // 模式开关放左侧公共按钮区，和帮助按钮同一列；图标随当前模式换，点一下切到另一种。
-        addToLeftToolbar(new ArcaneEncodingModeButton(
-                menu::currentMode, btn -> menu.setMode(menu.currentMode().toggle().value())));
+        // 形态开关放左侧公共按钮区，和帮助按钮同一列；图标随当前形态，点一下让服务端换类型重开。
+        addToLeftToolbar(new ArcaneEncodingModeButton(menu::currentMode, btn -> menu.switchForm()));
 
         // 底板与右侧面板都是纯背景，位置与源矩形交给文档描述。
         widgets.addBackgroundPanel("craftingPanel");
         widgets.addBackgroundPanel(MODE_PANEL);
-        if (mode == ArcaneEncodingMode.KNOWLEDGE_CORE) {
-            // 核心槽的空槽覆盖层：标准模式没有核心槽，那份文档里也就没有这张图。
+        if (menu.currentMode() == ArcaneEncodingMode.KNOWLEDGE_CORE) {
+            // 核心槽的空槽覆盖层：标准形态没有核心槽，那份文档里也就没有这张图。
             widgets.addBackgroundPanel("slotOverlay");
         }
     }
 
-    /** 文档路径：两种模式各一份，基名相同、标准模式带后缀。 */
+    /** 文档路径：两种形态各一份，基名相同、标准形态带后缀。 */
     private static ScreenStyle loadStyle(String styleBase, ArcaneEncodingMode mode) {
         return StyleLoader.load(stylePath(styleBase, mode));
     }
@@ -175,19 +145,14 @@ public class ScreenArcaneEncodingTerminal extends ScreenEssentiaTerminalBase<Men
     }
 
     /**
-     * 样式文档随界面一起加载，AE2 没有热切换样式的能力，所以切模式只能重建界面。
-     * 但渲染期换界面会打断当前这一帧，而 {@code tick()} / {@code containerTick()} 在 AE2 里都是
-     * final，所以这里只登记，真正的重建放到下一个客户端 tick。
-     * <p>{@code AbstractContainerScreen.removed()} 只调 {@code menu.removed(player)}、不发关闭包，
-     * 服务端那边容器仍然开着，重建不会把终端关掉。</p>
+     * 每帧只做「把同步值贴到控件上」和预览刷新。
+     *
+     * <p>以前这里还兼着「形态变了就重建界面」，现在形态跟菜单类型绑死、一个界面实例内不会变，
+     * 换形态由服务端换容器完成，客户端不需要任何原地改写。</p>
      */
     @Override
     protected void updateBeforeRender() {
         super.updateBeforeRender();
-        if (menu.currentMode() != styleMode) {
-            ArcaneEncodingScreens.scheduleRebuild(this);
-            return;
-        }
         // 编码按钮恒可点（同 AE2 样板编码终端）：条件不满足时服务端只更新状态文案，不做别的。
         // 置灰反而会把「为什么点不动」藏起来，状态栏也永远停在旧值。
         // 清空按钮不跟着网格状态置灰：{@code IconButton} 对 inactive 的按钮会把图标
@@ -205,69 +170,9 @@ public class ScreenArcaneEncodingTerminal extends ScreenEssentiaTerminalBase<Men
         menu.applyPreview();
     }
 
-    /** 已经画过帧没有；只用来抑制「刚打开时用错布局画一帧」。 */
-    private boolean drewFirstFrame;
-
-    /**
-     * 只在**首帧**抑制绘制，之后照常画。
-     *
-     * <p>打开界面时，样式文档是按客户端宿主的值选的，而宿主值可能比界面晚一帧，
-     * 于是会先用另一种布局画一帧——首帧不画即可避免这个闪。
-     * 但切换模式时屏幕上已经有旧布局在显示，继续画旧布局直到新界面接上，
-     * 玩家看到的是「原地换布局」，不会闪；若这时也不画，反而会黑一帧。</p>
-     */
-    @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        boolean firstFrame = !drewFirstFrame;
-        drewFirstFrame = true;
-        if (firstFrame && menu.currentMode() != styleMode) {
-            ArcaneEncodingScreens.scheduleRebuild(this);
-            return;
-        }
-        super.render(graphics, mouseX, mouseY, partialTick);
-    }
-
-    /** 立即用当前模式的文档重建界面；由 {@link ArcaneEncodingScreens} 在下一个 tick 调用。 */
-    public void rebuildNow() {
-        // 旧界面的物品列表先记下来：新界面构造时会换成空列表，
-        // 服务端补发全量之前那一帧物品会整体消失（闪一帧）。
-        // 但新界面的 init() 会把列表视图清空重建，所以不能在这里直接灌，
-        // 交给下一个界面的 init() 末尾灌。
-        if (menu.getClientRepo() instanceof Repo oldRepo) {
-            var entries = ((RepoAccessor) oldRepo).modern$entries();
-            if (!entries.isEmpty()) {
-                ArcaneEncodingScreens.handOffRepoEntries(new ArrayList<>(entries.values()));
-            }
-        }
-        minecraft.setScreen(recreate());
-    }
-
-    /** 换一份文档重开。子类（AE2WTLib 通用终端）覆写 {@link #create} 换成自己的类型。 */
-    protected Screen recreate() {
-        return create(menu.currentMode());
-    }
-
-    /** 用指定模式的文档造一个新界面；子类重写成自己的类型。 */
-    protected ScreenArcaneEncodingTerminal create(ArcaneEncodingMode mode) {
-        return new ScreenArcaneEncodingTerminal(menu, playerInventory, terminalTitle, styleBase, mode);
-    }
-
     @Override
     public void init() {
-        // 重建界面时菜单不会重建，槽位的启用状态留在菜单上；先全部打开，
-        // 再让样式文档的 hidden 决定这一模式要藏哪些。
-        menu.resetSlotVisibility();
         super.init();
-        // 文档已经按 hidden 藏过一轮；再兜底把当前模式该显示的一组打开，
-        // 防止重建界面时残留的禁用状态把槽和物品整块吞掉。
-        menu.ensureModeSlotsVisible(menu.currentMode());
-        // 重建界面会换一个新的物品列表：先把旧条目灌回来（避免闪一帧空列表），
-        // 再请服务端补一次全量（保证和服务端一致）。
-        var carried = ArcaneEncodingScreens.takeRepoEntries();
-        if (carried != null && menu.getClientRepo() instanceof Repo repo) {
-            repo.handleUpdate(true, carried);
-        }
-        menu.refreshRepo();
         var subtitle = getStyle().getText().get(CRAFTING_GRID_TITLE);
         if (subtitle != null) {
             // 和 AE2 合成终端同一套：整行宽度、最多原大，长名字才缩。

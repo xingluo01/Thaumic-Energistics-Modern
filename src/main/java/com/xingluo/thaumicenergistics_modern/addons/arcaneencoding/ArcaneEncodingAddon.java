@@ -3,16 +3,17 @@ package com.xingluo.thaumicenergistics_modern.addons.arcaneencoding;
 import appeng.api.features.GridLinkables;
 import appeng.api.parts.PartModels;
 import appeng.api.upgrades.Upgrades;
-import appeng.core.definitions.AEItems;
 import appeng.items.parts.PartModelsHelper;
 import appeng.items.tools.powered.WirelessTerminalItem;
 import com.beiwu.thaumicenergistics_ce.item.QuantumTerminalSupport;
 import com.xingluo.thaumicenergistics_modern.ThaumicEnergisticsModern;
 import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.integration.ae2wtlib.AE2WTIntegration;
 import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.item.ItemArcaneEncodingTerminal;
-import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.menu.MenuArcaneEncodingTerminal;
+import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.menu.MenuArcaneEncodingCore;
+import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.menu.MenuArcaneEncodingStandard;
 import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.network.ArcaneEncodingFillPayload;
 import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.part.PartArcaneEncodingTerminal;
+import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.pattern.ModernArcanePatternDetails;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.registries.Registries;
@@ -55,6 +56,21 @@ public final class ArcaneEncodingAddon {
     public static final DeferredItem<ItemArcaneEncodingTerminal> PART_ITEM = ITEM;
 
     /**
+     * 本模组的奥术合成样板。
+     *
+     * <p>不再复用 TECE 的奥术样板类型：编码数据里每一格都是一份稀疏 {@link appeng.api.stacks.GenericStack}
+     * （物品/流体/源质一等公民），解码、tooltip、输入候选全部由
+     * {@link ModernArcanePatternDetails} 自己给出，不再依赖 {@code getInputs()} 上的 mixin。
+     * 走 AE2 的 {@code encodedPatternItemBuilder}：注册这个物品即等于注册了解码器，
+     * {@code PatternDetailsHelper.decodePattern} 直接能认。</p>
+     */
+    public static final DeferredItem<Item> ARCANE_CRAFTING_PATTERN = ITEMS.register(
+            "arcane_crafting_pattern",
+            () -> appeng.api.crafting.PatternDetailsHelper
+                    .<ModernArcanePatternDetails>encodedPatternItemBuilder(ModernArcanePatternDetails::decode)
+                    .build());
+
+    /**
      * 无线编码终端就是 AE2WTLib 的通用终端（{@code ItemWT}）子类，不再自带独立实现。
      * 声明成 {@code DeferredItem<Item>} 是为了不在本类的常量池里写死依赖类型。
      */
@@ -63,29 +79,69 @@ public final class ArcaneEncodingAddon {
             properties -> AE2WTIntegration.createEncodingTerminal(),
             new Item.Properties().stacksTo(1).rarity(Rarity.RARE));
 
-    public static final DeferredHolder<MenuType<?>, MenuType<MenuArcaneEncodingTerminal>> MENU_TYPE =
+    /**
+     * 知识核心形态（面板版）的菜单类型。
+     *
+     * <p>两种形态是两个菜单类型而不是一个菜单的两个状态：样式文档因此可以各写各的槽位，
+     * 切换形态就是换容器（同 AE2WTLib 通用终端换终端），客户端不需要热换文档、也不会闪帧。</p>
+     */
+    public static final DeferredHolder<MenuType<?>, MenuType<MenuArcaneEncodingCore>> MENU_TYPE =
             MENUS.register("arcane_encoding_terminal", () -> appeng.menu.implementations.MenuTypeBuilder
-                    .<MenuArcaneEncodingTerminal, appeng.api.storage.ITerminalHost>create(
-                            MenuArcaneEncodingTerminal::new, appeng.api.storage.ITerminalHost.class)
+                    .<MenuArcaneEncodingCore, appeng.api.storage.ITerminalHost>create(
+                            MenuArcaneEncodingCore::new, appeng.api.storage.ITerminalHost.class)
                     .withMenuTitle(host -> net.minecraft.network.chat.Component.translatable(
                             "gui.thaumicenergistics_modern.ArcaneEncodingTerminal"))
                     .buildUnregistered(ThaumicEnergisticsModern.id("arcane_encoding_terminal")));
+
+    /** 标准形态（面板版）的菜单类型。 */
+    public static final DeferredHolder<MenuType<?>, MenuType<MenuArcaneEncodingStandard>> STANDARD_MENU =
+            MENUS.register("arcane_encoding_terminal_standard", () -> appeng.menu.implementations.MenuTypeBuilder
+                    .<MenuArcaneEncodingStandard, appeng.api.storage.ITerminalHost>create(
+                            MenuArcaneEncodingStandard::new, appeng.api.storage.ITerminalHost.class)
+                    .withMenuTitle(host -> net.minecraft.network.chat.Component.translatable(
+                            "gui.thaumicenergistics_modern.ArcaneEncodingTerminal"))
+                    .buildUnregistered(ThaumicEnergisticsModern.id("arcane_encoding_terminal_standard")));
 
     /**
      * 无线终端的菜单类型先建成普通实例：AE2WTLib 在 ITEM 的注册事件里就要用到它，
      * 那一刻 MENU 注册表还没轮到，取 DeferredHolder 会拿到未绑定的值。
      */
-    public static final MenuType<MenuArcaneEncodingTerminal> WIRELESS_MENU_TYPE =
+    public static final MenuType<MenuArcaneEncodingCore> WIRELESS_MENU_TYPE =
             appeng.menu.implementations.MenuTypeBuilder
-                    .<MenuArcaneEncodingTerminal, appeng.api.implementations.menuobjects.IPortableTerminal>create(
-                            MenuArcaneEncodingTerminal::new,
+                    .<MenuArcaneEncodingCore, appeng.api.implementations.menuobjects.IPortableTerminal>create(
+                            MenuArcaneEncodingCore::new,
                             appeng.api.implementations.menuobjects.IPortableTerminal.class)
                     .withMenuTitle(host -> net.minecraft.network.chat.Component.translatable(
                             "gui.thaumicenergistics_modern.wireless_arcane_encoding_terminal"))
                     .buildUnregistered(ThaumicEnergisticsModern.id("wireless_arcane_encoding_terminal"));
 
-    public static final DeferredHolder<MenuType<?>, MenuType<MenuArcaneEncodingTerminal>> WIRELESS_MENU =
+    /** 无线终端标准形态，同样要提前建成普通实例。 */
+    public static final MenuType<MenuArcaneEncodingStandard> WIRELESS_STANDARD_MENU_TYPE =
+            appeng.menu.implementations.MenuTypeBuilder
+                    .<MenuArcaneEncodingStandard, appeng.api.implementations.menuobjects.IPortableTerminal>create(
+                            MenuArcaneEncodingStandard::new,
+                            appeng.api.implementations.menuobjects.IPortableTerminal.class)
+                    .withMenuTitle(host -> net.minecraft.network.chat.Component.translatable(
+                            "gui.thaumicenergistics_modern.wireless_arcane_encoding_terminal"))
+                    .buildUnregistered(ThaumicEnergisticsModern.id("wireless_arcane_encoding_terminal_standard"));
+
+    public static final DeferredHolder<MenuType<?>, MenuType<MenuArcaneEncodingCore>> WIRELESS_MENU =
             MENUS.register("wireless_arcane_encoding_terminal", () -> WIRELESS_MENU_TYPE);
+
+    public static final DeferredHolder<MenuType<?>, MenuType<MenuArcaneEncodingStandard>> WIRELESS_STANDARD_MENU =
+            MENUS.register("wireless_arcane_encoding_terminal_standard", () -> WIRELESS_STANDARD_MENU_TYPE);
+
+    /**
+     * 按「是不是无线 + 要哪种形态」取菜单类型。宿主（部件 / 物品）打开自己的界面时用它，
+     * {@code switchForm()} 换形态重开时也用它——形态与类型的对应只写在这一处。
+     */
+    public static MenuType<?> menuTypeFor(boolean wireless, ArcaneEncodingMode mode) {
+        boolean standard = mode == ArcaneEncodingMode.STANDARD;
+        if (wireless) {
+            return standard ? WIRELESS_STANDARD_MENU.get() : WIRELESS_MENU.get();
+        }
+        return standard ? STANDARD_MENU.get() : MENU_TYPE.get();
+    }
 
     private static final String PAYLOAD_VERSION = "1";
 

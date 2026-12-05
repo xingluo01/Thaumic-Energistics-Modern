@@ -124,7 +124,8 @@ public class PartArcaneEncodingTerminal extends AbstractTerminalPart implements 
 
     @Override
     public MenuType<?> getMenuType(Player player) {
-        return ArcaneEncodingAddon.MENU_TYPE.get();
+        // 形态决定菜单类型：知识核心与标准是两套容器，切换形态由菜单自己换类型重开。
+        return ArcaneEncodingAddon.menuTypeFor(false, mode);
     }
 
     @Override

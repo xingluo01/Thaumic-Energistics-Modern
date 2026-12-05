@@ -29,6 +29,11 @@ public final class AE2WTClientIntegration {
                     (MenuArcaneEncodingTerminal menu, Inventory inventory, Component title) ->
                             new AE2WTArcaneEncodingTerminalScreen(
                                     menu, inventory, title, "wireless_arcane_encoding_terminal_wt"));
+            event.register(
+                    ArcaneEncodingAddon.WIRELESS_STANDARD_MENU.get(),
+                    (MenuArcaneEncodingTerminal menu, Inventory inventory, Component title) ->
+                            new AE2WTArcaneEncodingTerminalScreen(
+                                    menu, inventory, title, "wireless_arcane_encoding_terminal_wt"));
         }
     }
 }

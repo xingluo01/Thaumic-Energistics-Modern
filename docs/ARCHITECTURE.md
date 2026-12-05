@@ -32,8 +32,9 @@ com.xingluo.thaumicenergistics_modern/
 
 - `addons/arcaneencoding/`：ME 奥术编码终端（面板、独立无线、AE2WTLib 通用终端模式），自带物品/部件/菜单/网络与资源；知识核心仍用 TECE 的 `thaumicenergistics_ce:knowledge_core`。
   - 编码模式由 `ArcaneEncodingMode` 表达，存在宿主上（部件写 NBT、无线版写 `ArcaneEncodingDataComponents.MODE`），菜单只认 `ArcaneEncodingStorage` 接口。
-  - **布局全部由样式文档描述**：两种模式各一份（`screens/arcane_encoding_terminal.json` 与 `..._standard.json`），底板/样板面板/空槽覆盖层是文档里的 `images` + 背景面板控件，槽位显隐用 `slots.<id>.hidden`（菜单需覆写 `canSlotsBeHidden` 放行），网络工具面板坐标也各写各的。屏幕只按模式挑文档、挂控件、画随数据变化的读数。
-  - AE2 不能热换样式文档，切模式靠重建界面：屏幕在渲染期登记、`ClientTickEvent.Post` 里 `setScreen`。`AbstractContainerScreen.removed()` 不发关闭包，容器在服务端仍开着。
+  - **形态即菜单类型**：知识核心与标准是两个独立注册的 `MenuType`（面板 `arcane_encoding_terminal` / `arcane_encoding_terminal_standard`，无线同名带 `wireless_` 前缀），`MenuArcaneEncodingTerminal` 是公共抽象骨架，按构造器给定的形态只加自己那组槽（核心槽 + 21 格镜像 / 空白样板 + 产物槽）；宿主 `getMenuType` 按存的模式返回对应类型。
+  - **布局全部由样式文档描述**：两种形态各一份（`screens/arcane_encoding_terminal.json` 与 `..._standard.json`），各写各的槽位、底板、样板面板与网络工具面板坐标，不用 `slots.<id>.hidden`；屏幕按菜单自带的形态挑文档、挂控件、画随数据变化的读数。
+  - 切换形态走服务端换容器：`switchForm()` 写宿主模式 → 按另一类型 `MenuOpener.open`，客户端随开屏包被动换屏（同 AE2WTLib 通用终端换终端）。不要在这里调 `closeContainer()`：AE2 的菜单 provider 对「当前容器也是 AE 菜单」返回 false，`ServerPlayer.openMenu` 因此不发关闭包，客户端只收开屏包；显式关容器会多出一帧空屏，正是原先「闪一帧」的来源。客户端不重建界面、不做首帧抑制。
   - 两份文档都在本模组命名空间下（`StyleLoader` 优先取 `thaumicenergistics_modern:screens/`）；`assets/ae2/screens/` 下的同名副本只用于覆盖 TECE 自带编码终端的界面，改布局时两处都要改。
 - `integration/jei/`：奥术编码 JEI 配方转移，JEI 为可选前置，门控类不含 JEI 类型签名。
 - `addons/arcanecrafting/`：奥术合成终端现代化增量，只以附加 Mixin/事件挂接 TECE 2.7.6+，不复制上游类。
@@ -117,7 +118,7 @@ src/main/resources/assets/thaumicenergistics_ce/
 
 结论：没有一家把编码逻辑搬进宿主。自定义格式一律在菜单里用内容比对补，本仓的形态是主流写法。
 
-**扩展规则**：将来要给终端加"会话草稿"这类不属于单张样板的状态（多产出预览、闭环种子），放宿主接口的读写方法（对照闪电科技的 `TianshuPatternTerminalHost`），不要放菜单字段——菜单会在模式切换时重建。
+**扩展规则**：将来要给终端加"会话草稿"这类不属于单张样板的状态（多产出预览、闭环种子），放宿主接口的读写方法（对照闪电科技的 `TianshuPatternTerminalHost`），不要放菜单字段——切换形态会换掉整个菜单实例，只有宿主是连续的。
 
 **回归**：`gametest/ArcaneEncodingGameTests` 用 `./gradlew runGameTestServer` 跑占位水晶补全、样板开关读写与特殊配方负例（11 条，结构模板 `data/<modid>/structure/empty.nbt`，两者都不打进发布 jar）。判据改动先跑这一组；菜单与产物槽那一层仍需实机。
 

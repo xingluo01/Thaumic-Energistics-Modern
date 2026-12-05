@@ -6,13 +6,12 @@ import de.mari_023.ae2wtlib.api.terminal.IUniversalTerminalCapable;
 import de.mari_023.ae2wtlib.api.terminal.WTMenuHost;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
-import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.ArcaneEncodingMode;
 import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.client.ScreenArcaneEncodingTerminal;
 import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.menu.MenuArcaneEncodingTerminal;
 
 /**
- * 装了 AE2WTLib 时的无线奥术编码终端界面：
- * 编码底板、知识核心样板面板、三个开关按钮全部继承面板版，
+ * 装了 AE2WTLib 时的无线奥术编码终端界面：知识核心与标准两种形态各自注册一份，
+ * 编码底板、形态专属面板、三个开关按钮全部继承面板版，
  * 外加 AE2WTLib 的升级卡面板、终端切换按钮与热键。
  */
 public class AE2WTArcaneEncodingTerminalScreen extends ScreenArcaneEncodingTerminal
@@ -22,26 +21,10 @@ public class AE2WTArcaneEncodingTerminalScreen extends ScreenArcaneEncodingTermi
 
     public AE2WTArcaneEncodingTerminalScreen(
             MenuArcaneEncodingTerminal menu, Inventory inventory, Component title, String styleBase) {
-        this(menu, inventory, title, styleBase, menu.currentMode());
-    }
-
-    /** 重建用：直接指定文档对应的模式，不再从菜单猜。 */
-    protected AE2WTArcaneEncodingTerminalScreen(
-            MenuArcaneEncodingTerminal menu,
-            Inventory inventory,
-            Component title,
-            String styleBase,
-            ArcaneEncodingMode mode) {
-        super(menu, inventory, title, styleBase, mode);
+        super(menu, inventory, title, styleBase);
         if (menu.getHost() instanceof WTMenuHost host && host.getItemStack().getItem() instanceof ItemWUT) {
             addToLeftToolbar(cycleTerminalButton());
         }
-    }
-
-    /** 切编码模式会重建界面，这里要重建成带通用终端按钮的那一版。 */
-    @Override
-    protected ScreenArcaneEncodingTerminal create(ArcaneEncodingMode mode) {
-        return new AE2WTArcaneEncodingTerminalScreen(menu, playerInventory, terminalTitle, styleBase, mode);
     }
 
     @Override
