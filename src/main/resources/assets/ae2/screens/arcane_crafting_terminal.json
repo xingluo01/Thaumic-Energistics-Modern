@@ -30,23 +30,23 @@
   },
   "widgets": {
     "visRequired": {
-      "$comment": "发布版 ScreenArcaneCraftingTerminal.drawFG 取的就是这个 id（dev 分支改名为 visUpcoming，但 2.7.6.1 的代码没跟着改，缺了会抛 Missing required widget）。位置沿用 dev 布局的两行读数。",
-      "left": 121,
+      "$comment": "发布版 ScreenArcaneCraftingTerminal.drawFG 取的就是这个 id（dev 分支改名为 visUpcoming，但 2.7.6.1 的代码没跟着改，缺了会抛 Missing required widget）。位置沿用 dev 布局的两行读数。三条读数统一左移到 107、宽 61：可用行要同时排环境值与网络存储值，41 宽只够缩到 0.68 倍，加宽后能按 0.8 倍画完；左边界到此为止是为了不压住左侧书页边缘。",
+      "left": 107,
       "bottom": 165,
-      "width": 41,
+      "width": 61,
       "height": 9
     },
     "visAvailable": {
-      "left": 121,
+      "left": 107,
       "bottom": 156,
-      "width": 41,
+      "width": 61,
       "height": 9
     },
     "visShortage": {
       "$comment": "发布版在灵气不足时画一行红字。dev 布局只有两行读数，这一行排在可用行下面、面板右侧的空带上。",
-      "left": 121,
+      "left": 107,
       "bottom": 147,
-      "width": 41,
+      "width": 61,
       "height": 9
     },
     "visCraftCost": {

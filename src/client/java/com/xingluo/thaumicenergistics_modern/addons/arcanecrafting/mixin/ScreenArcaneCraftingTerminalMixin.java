@@ -1,6 +1,6 @@
 package com.xingluo.thaumicenergistics_modern.addons.arcanecrafting.mixin;
 
-import com.xingluo.thaumicenergistics_modern.addons.visstorage.VisKeyType;
+import appeng.api.stacks.AmountFormat;
 import appeng.client.Point;
 import appeng.client.gui.style.WidgetStyle;
 import appeng.core.AEConfig;
@@ -12,6 +12,8 @@ import com.beiwu.thaumicenergistics_ce.recipe.arcane.ThEArcanePattern;
 import com.leclowndu93150.thaumaturge.api.aspect.Aspects;
 import com.leclowndu93150.thaumaturge.api.client.AspectRendering;
 import com.leclowndu93150.thaumaturge.client.screen.TTTooltips;
+import com.xingluo.thaumicenergistics_modern.addons.visstorage.VisKey;
+import com.xingluo.thaumicenergistics_modern.addons.visstorage.VisKeyType;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -38,6 +40,9 @@ public abstract class ScreenArcaneCraftingTerminalMixin {
 
     private static final String LEGACY_BUTTON = "ArcaneGridReturnButton";
 
+    /** 网络存储那一半读数的颜色，与环境值的蓝紫拉开，避免看成同一个数。 */
+    private static final int NETWORK_VIS_COLOR = 0xFF4FC3C3;
+
     @Shadow private List<ArcaneCraftCostPayload.AspectCost> costs;
 
     @Shadow private List<ArcaneCraftCostPayload.CrystalCost> crystals;
@@ -47,6 +52,9 @@ public abstract class ScreenArcaneCraftingTerminalMixin {
 
     /** 法杖 vis 消耗，按要素画到对应水晶槽上；不包含晶体消耗。 */
     @Unique private List<ArcaneCraftCostPayload.AspectCost> modern$slotVis = List.of();
+
+    /** 网络里存的 vis，按存储单位记；每个 tick 从终端自己的清单刷一次。 */
+    @Unique private long modern$networkVisUnits;
 
     /** 关窗清网格：沿用 AE2 同名客户端选项。 */
     @Inject(method = "removed", at = @At("HEAD"))
@@ -103,6 +111,9 @@ public abstract class ScreenArcaneCraftingTerminalMixin {
      * vis 两行的缩放：上游 {@code drawAuraText} 把上限写死成 0.55 / 0.6，9px 高的条带里偏小。
      * 这里接管 {@code visRequired} 与 {@code visAvailable} 的绘制，动态上限提到 0.8，装不下仍
      * 按条带宽度往下缩；其余行（灵气不足）保持上游比例。
+     *
+     * <p>{@code visAvailable} 改成两个读数：左边是终端所在位置的环境灵气，右边是网络里存的
+     * vis。两者用不同颜色和分隔符区分，悬停提示里各自写明；本行只报数，不表示两者都能付账。</p>
      */
     @Inject(method = "drawAuraText", at = @At("HEAD"), cancellable = true)
     private void modern$drawAuraText(
@@ -119,6 +130,11 @@ public abstract class ScreenArcaneCraftingTerminalMixin {
         var geometry = (ContainerScreenFieldsAccessor) this;
         Point at = strip.resolve(new Rect2i(0, 0, geometry.modern$imageWidth(), geometry.modern$imageHeight()));
         var font = Minecraft.getInstance().font;
+        if ("visAvailable".equals(widget)) {
+            modern$drawAvailableVis(graphics, strip, at, font, color);
+            ci.cancel();
+            return;
+        }
         float scale = Math.min(0.8F, (float) strip.getWidth() / Math.max(1, font.width(text)));
         graphics.pose().pushPose();
         graphics.pose().translate(
@@ -132,10 +148,61 @@ public abstract class ScreenArcaneCraftingTerminalMixin {
     }
 
     /**
+     * 可用行画成「环境值 + 网络值」两段，整体居中。
+     *
+     * <p>网络值按 AE 的短格式给（千位折 k），环境值本来就是个小整数，不做格式化，
+     * 两者的换算都在各自的取数处完成，这里只管排字。</p>
+     */
+    @Unique
+    private void modern$drawAvailableVis(
+            GuiGraphics graphics, WidgetStyle strip, Point at, net.minecraft.client.gui.Font font, int envColor) {
+        var menu = ((ScreenArcaneCraftingTerminal) (Object) this).getMenu();
+        String env = Integer.toString(menu.availableAuraVis);
+        String net = VisKey.INSTANCE.formatAmount(modern$networkVisUnits, AmountFormat.SLOT);
+        String joiner = " + ";
+        int width = font.width(env) + font.width(joiner) + font.width(net);
+        float scale = Math.min(0.8F, (float) strip.getWidth() / Math.max(1, width));
+        graphics.pose().pushPose();
+        graphics.pose().translate(
+                at.getX() + strip.getWidth() / 2.0F,
+                at.getY() + (strip.getHeight() - font.lineHeight * scale) / 2.0F,
+                0.0F);
+        graphics.pose().scale(scale, scale, 1.0F);
+        int x = -width / 2;
+        graphics.drawString(font, env, x, 0, envColor, false);
+        x += font.width(env);
+        graphics.drawString(font, joiner, x, 0, 0xFF6B6B6B, false);
+        x += font.width(joiner);
+        graphics.drawString(font, net, x, 0, NETWORK_VIS_COLOR, false);
+        graphics.pose().popPose();
+    }
+
+    /**
+     * 网络 vis 每 tick 刷一次：{@code repo} 是终端自己在收的同步清单，逐帧扫没有必要。
+     *
+     * <p>清单里同一个键只出现一条，累加是为了防万一被拆成多条；数量按存储单位累加，
+     * 显示时再由 {@link VisKey} 按 25 单位一 Vis 折算。</p>
+     */
+    @Inject(method = "containerTick", at = @At("TAIL"))
+    private void modern$refreshNetworkVis(CallbackInfo ci) {
+        var repo = ((MEStorageScreenRepoAccessor) (Object) this).modern$repo();
+        long units = 0;
+        if (repo != null) {
+            for (var entry : repo.getAllEntries()) {
+                if (entry.getWhat() != null && entry.getWhat().getType() == VisKeyType.INSTANCE) {
+                    units += Math.max(0L, entry.getStoredAmount());
+                }
+            }
+        }
+        modern$networkVisUnits = units;
+    }
+
+    /**
      * vis 两行的悬停提示：上游只给费用图标发 tooltip，{@code visRequired} / {@code visAvailable}
      * 没有说明，文案取自 Thaumaturge 的 TTTooltips。
      *
-     * <p>数字由上游 {@code drawFG} 绘制（取的就是 {@code visRequired} 那一格），这里只管悬停。</p>
+     * <p>数字由 {@code drawFG} 经 {@code drawAuraText} 画出，可用行已由本类接管成双读数，
+     * 所以这里在原有说明后面补两行，指明左右两个数各自是什么。</p>
      */
     @Inject(method = "render", at = @At("TAIL"))
     private void modern$renderVisTooltips(
@@ -156,7 +223,13 @@ public abstract class ScreenArcaneCraftingTerminalMixin {
         } else if (modern$hovering("visAvailable", mouseX, mouseY)) {
             int required = menu.requiredAuraVis;
             boolean insufficient = required > 0 && menu.availableAuraVis < required;
-            tooltip = TTTooltips.workbenchVisAvailable(insufficient);
+            // 行上只排两个数字，各自是什么靠这几行说明；上游那段解释仍排在最前。
+            tooltip = new ArrayList<>(TTTooltips.workbenchVisAvailable(insufficient));
+            tooltip.add(Component.translatable(
+                    "gui.thaumicenergistics_modern.arcane_terminal.vis_env", menu.availableAuraVis));
+            tooltip.add(Component.translatable(
+                    "gui.thaumicenergistics_modern.arcane_terminal.vis_network",
+                    VisKey.INSTANCE.formatAmount(modern$networkVisUnits, AmountFormat.SLOT)));
         }
         if (tooltip != null && !tooltip.isEmpty()) {
             screen.drawTooltipWithHeader(graphics, mouseX, mouseY, tooltip);
@@ -264,12 +337,18 @@ public abstract class ScreenArcaneCraftingTerminalMixin {
         return null;
     }
 
-    /** centivis 到 vis 的显示：整 vis 不带小数，否则保留两位。 */
+    /**
+     * centivis 到 vis 的显示：整 vis 不带小数，否则保留两位。
+     *
+     * <p>载荷按 TECE 口径给的是 centivis（1 Vis = 100），不能拿本仓网络条目的 25 去除——
+     * 那会把费用显示成四倍。</p>
+     */
     @Unique
     private static String modern$visText(int centivis) {
-        if (centivis % VisKeyType.CENTIVIS_PER_VIS == 0) {
-            return Integer.toString(centivis / VisKeyType.CENTIVIS_PER_VIS);
+        int perVis = com.beiwu.thaumicenergistics_ce.recipe.arcane.TerminalAuraPayment.CENTIVIS_PER_VIS;
+        if (centivis % perVis == 0) {
+            return Integer.toString(centivis / perVis);
         }
-        return String.format(Locale.ROOT, "%.2f", centivis / (double) VisKeyType.CENTIVIS_PER_VIS);
+        return String.format(Locale.ROOT, "%.2f", centivis / (double) perVis);
     }
 }

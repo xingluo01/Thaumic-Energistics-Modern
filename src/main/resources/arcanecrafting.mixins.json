@@ -17,6 +17,7 @@
     "AbstractContainerScreenMixin",
     "ScreenArcaneCraftingTerminalMixin",
     "ContainerScreenFieldsAccessor",
+    "MEStorageScreenRepoAccessor",
     "AEBaseScreenInvoker"
   ],
   "injectors": {

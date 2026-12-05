@@ -20,6 +20,8 @@
   "tc.research_text.ARCANEENCODINGTERMINAL.stage.2": "可站在终端前循规蹈矩，仍像被枷锁困在原地。我曾窥见过那个叫无线终端的小玩意，一直没敢把它和奥术编码放在一起。<BR>把它们拼在一块，成了。我终于拿到那把不必再被困在原地的钥匙：编码侧本来就轻，腾出来的位置刚好装得下一块电池。",
   "key.ae2.thaumicenergistics_modern.wireless_arcane_encoding_terminal": "打开无线奥术编码终端",
   "gui.thaumicenergistics_modern.arcane_terminal.not_linked": "没连上已绑定的奥术合成终端，法杖和水晶暂时放不进去",
+  "gui.thaumicenergistics_modern.arcane_terminal.vis_env": "环境灵气：%s Vis",
+  "gui.thaumicenergistics_modern.arcane_terminal.vis_network": "网络存储：%s Vis",
   "gui.thaumicenergistics_modern.arcane_encoding_terminal.mode.knowledge_core": "知识核心编码模式",
   "gui.thaumicenergistics_modern.arcane_encoding_terminal.mode.knowledge_core.desc": "样板编入知识核心",
   "gui.thaumicenergistics_modern.arcane_encoding_terminal.mode.standard": "标准编码模式",

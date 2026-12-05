@@ -20,6 +20,8 @@
   "tc.research_text.ARCANEENCODINGTERMINAL.stage.2": "Standing at the terminal still kept me chained in place. I had seen those little wireless terminals before, but never dared put one next to arcane encoding.<BR>Pressed together, it worked. The encoding side is light enough that a battery fits in the space it frees, and I finally hold the key that keeps me from being tied to one spot.",
   "key.ae2.thaumicenergistics_modern.wireless_arcane_encoding_terminal": "Open Wireless Arcane Encoding Terminal",
   "gui.thaumicenergistics_modern.arcane_terminal.not_linked": "Not linked to the bound Arcane Crafting Terminal, so the wand and crystal slots stay closed",
+  "gui.thaumicenergistics_modern.arcane_terminal.vis_env": "Ambient vis: %s",
+  "gui.thaumicenergistics_modern.arcane_terminal.vis_network": "Network storage: %s Vis",
   "gui.thaumicenergistics_modern.arcane_encoding_terminal.mode.knowledge_core": "Knowledge Core Encoding",
   "gui.thaumicenergistics_modern.arcane_encoding_terminal.mode.knowledge_core.desc": "Patterns are written into the knowledge core",
   "gui.thaumicenergistics_modern.arcane_encoding_terminal.mode.standard": "Standard Encoding",

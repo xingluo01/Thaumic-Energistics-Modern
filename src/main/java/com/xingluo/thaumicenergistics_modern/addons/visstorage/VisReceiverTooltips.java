@@ -48,9 +48,9 @@ public final class VisReceiverTooltips {
 
     private static Component visPerCycle(int centivisPerCycle) {
         int centivis = Math.max(0, centivisPerCycle);
-        if (centivis % VisKeyType.CENTIVIS_PER_VIS == 0) {
-            return Component.literal(Integer.toString(centivis / VisKeyType.CENTIVIS_PER_VIS));
+        if (centivis % VisKeyType.STORAGE_UNITS_PER_VIS == 0) {
+            return Component.literal(Integer.toString(centivis / VisKeyType.STORAGE_UNITS_PER_VIS));
         }
-        return Component.literal(String.format(java.util.Locale.ROOT, "%.2f", centivis / (double) VisKeyType.CENTIVIS_PER_VIS));
+        return Component.literal(String.format(java.util.Locale.ROOT, "%.2f", centivis / (double) VisKeyType.STORAGE_UNITS_PER_VIS));
     }
 }

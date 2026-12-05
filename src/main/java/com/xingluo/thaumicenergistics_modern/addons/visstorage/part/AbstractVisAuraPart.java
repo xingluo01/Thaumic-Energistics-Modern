@@ -178,7 +178,7 @@ public abstract class AbstractVisAuraPart extends StorageLevelEmitterPart implem
         if (current <= target) {
             return;
         }
-        int wanted = Math.round((current - target) * VisKeyType.CENTIVIS_PER_VIS);
+        int wanted = Math.round((current - target) * VisKeyType.STORAGE_UNITS_PER_VIS);
         if (wanted <= 0) {
             return;
         }
@@ -187,15 +187,15 @@ public abstract class AbstractVisAuraPart extends StorageLevelEmitterPart implem
         if (accepted <= 0) {
             return;
         }
-        float drained = AuraHelper.drainVis(level, pos, accepted / (float) VisKeyType.CENTIVIS_PER_VIS, false);
-        long actual = Math.round(drained * VisKeyType.CENTIVIS_PER_VIS);
+        float drained = AuraHelper.drainVis(level, pos, accepted / (float) VisKeyType.STORAGE_UNITS_PER_VIS, false);
+        long actual = Math.round(drained * VisKeyType.STORAGE_UNITS_PER_VIS);
         if (actual <= 0) {
             return;
         }
         // 插入可能因能量不足或网络满而少收；没存进去的那部分必须回灌环境，否则凭空消失。
         long stored = StorageHelper.poweredInsert(energy, storage, VisKey.INSTANCE, actual, source);
         if (stored < actual) {
-            AuraHelper.addVis(level, pos, (actual - stored) / (float) VisKeyType.CENTIVIS_PER_VIS);
+            AuraHelper.addVis(level, pos, (actual - stored) / (float) VisKeyType.STORAGE_UNITS_PER_VIS);
         }
     }
 
@@ -212,7 +212,7 @@ public abstract class AbstractVisAuraPart extends StorageLevelEmitterPart implem
             return;
         }
         float room = Math.min(target - current, AuraHelper.capacityRemaining(level, pos));
-        int wanted = Math.round(room * VisKeyType.CENTIVIS_PER_VIS);
+        int wanted = Math.round(room * VisKeyType.STORAGE_UNITS_PER_VIS);
         if (wanted <= 0) {
             return;
         }
@@ -223,7 +223,7 @@ public abstract class AbstractVisAuraPart extends StorageLevelEmitterPart implem
         }
         long taken = StorageHelper.poweredExtraction(energy, storage, VisKey.INSTANCE, extracted, source);
         if (taken > 0) {
-            AuraHelper.addVis(level, pos, taken / (float) VisKeyType.CENTIVIS_PER_VIS);
+            AuraHelper.addVis(level, pos, taken / (float) VisKeyType.STORAGE_UNITS_PER_VIS);
         }
     }
 }

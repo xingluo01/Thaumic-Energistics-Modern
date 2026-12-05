@@ -17,8 +17,9 @@ import net.minecraft.world.level.Level;
 /**
  * 网络中的灵气条目。灵气只有一种，没有要素区分，所以用单例 Key 表达。
  *
- * <p>数量单位是 centivis：1 Vis = 25 centivis（节点一点是 100 centivis，即 4 Vis）。{@link VisKeyType} 把每字节换算成
- * 25 centivis，正好是 4 字节 = 1 Vis。</p>
+ * <p>数量按「存储单位」记：1 Vis = 25 个存储单位，一个字节正好记 1 Vis
+ * （{@link VisKeyType#STORAGE_UNITS_PER_VIS}）。这不是神秘使的 centivis——那边 1 Vis = 100，
+ * 节点一点也是 1 Vis；跨到法杖时要先折回 Vis 再乘 100。</p>
  */
 public final class VisKey extends AEKey {
 
