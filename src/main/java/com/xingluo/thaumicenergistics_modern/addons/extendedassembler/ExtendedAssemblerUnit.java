@@ -3,14 +3,12 @@ package com.xingluo.thaumicenergistics_modern.addons.extendedassembler;
 import appeng.api.crafting.PatternDetailsHelper;
 import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.AEKey;
+import appeng.api.stacks.GenericStack;
 import appeng.api.stacks.KeyCounter;
 import appeng.util.inv.AppEngInternalInventory;
 import appeng.util.inv.InternalInventoryHost;
-import com.beiwu.thaumicenergistics_ce.integration.ae2.AEssentiaKey;
-import com.beiwu.thaumicenergistics_ce.recipe.arcane.ArcanePatternDetails;
+import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.pattern.ModernArcanePatternDetails;
 import com.beiwu.thaumicenergistics_ce.recipe.arcane.ThEArcanePattern;
-import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.ArcanePatternFlags;
-import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.EssentiaSubstitution;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.Direction;
@@ -38,11 +36,11 @@ public final class ExtendedAssemblerUnit {
     private final AppEngInternalInventory output;
     private final List<ItemStack> sideOutputs = new ArrayList<>();
 
-    private @Nullable ArcanePatternDetails plan;
+    private @Nullable ModernArcanePatternDetails plan;
     private ItemStack patternItem = ItemStack.EMPTY;
     /** 客户端解码缓存：槽位遮盖每帧要问十几次「这一页有没有样板」，不能每次都重解一遍。 */
     private ItemStack clientPlanSource = ItemStack.EMPTY;
-    private @Nullable ArcanePatternDetails clientPlanCache;
+    private @Nullable ModernArcanePatternDetails clientPlanCache;
     private boolean forcePlan;
     private @Nullable Direction pushDirection;
     private double progress;
@@ -79,7 +77,7 @@ public final class ExtendedAssemblerUnit {
         return output;
     }
 
-    public @Nullable ArcanePatternDetails plan() {
+    public @Nullable ModernArcanePatternDetails plan() {
         return plan;
     }
 
@@ -123,7 +121,7 @@ public final class ExtendedAssemblerUnit {
     public void recalculatePlan(Level level) {
         if (forcePlan) {
             if (plan == null && !patternItem.isEmpty() && level != null) {
-                if (PatternDetailsHelper.decodePattern(patternItem, level) instanceof ArcanePatternDetails details) {
+                if (PatternDetailsHelper.decodePattern(patternItem, level) instanceof ModernArcanePatternDetails details) {
                     plan = details;
                 }
                 patternItem = ItemStack.EMPTY;
@@ -142,7 +140,7 @@ public final class ExtendedAssemblerUnit {
         if (ItemStack.isSameItemSameComponents(encoded, patternItem)) {
             return;
         }
-        if (PatternDetailsHelper.decodePattern(encoded, level) instanceof ArcanePatternDetails details) {
+        if (PatternDetailsHelper.decodePattern(encoded, level) instanceof ModernArcanePatternDetails details) {
             plan = details;
             patternItem = encoded.copy();
             progress = 0;
@@ -152,7 +150,7 @@ public final class ExtendedAssemblerUnit {
     }
 
     /** 客户端按同步下来的样板槽解码，供槽位灰显与输入校验使用。 */
-    public @Nullable ArcanePatternDetails clientPlan(Level level) {
+    public @Nullable ModernArcanePatternDetails clientPlan(Level level) {
         if (plan != null) {
             return plan;
         }
@@ -166,23 +164,20 @@ public final class ExtendedAssemblerUnit {
             return clientPlanCache;
         }
         clientPlanSource = encoded.copy();
-        clientPlanCache = PatternDetailsHelper.decodePattern(encoded, level) instanceof ArcanePatternDetails details
+        clientPlanCache = PatternDetailsHelper.decodePattern(encoded, level) instanceof ModernArcanePatternDetails details
                 ? details
                 : null;
         return clientPlanCache;
     }
 
     /** 供应器推来一份任务：把输入铺进 9 格，其余非元始晶体进暂存。 */
-    public boolean fillGrid(KeyCounter[] table, ArcanePatternDetails details, Level level) {
+    public boolean fillGrid(KeyCounter[] table, ModernArcanePatternDetails details, Level level) {
         clearGrid();
         ThEArcanePattern pattern = details.pattern();
-        var essentiaCells =
-                ArcanePatternFlags.read(details.getDefinition().toStack()).essentiaAspects().keySet();
         int inputIndex = 0;
         for (int cell = 0; cell < GRID_SIZE; cell++) {
-            // 判定口径必须与 ArcanePatternDetails 构建输入时一致：只有「能给出候选」的格位才占一个
-            // 输入序号。按 grid() 非空来数会在标签格位无成员时错位，把材料铺到错误的格子里。
-            if (pattern.cellChoices(cell).isEmpty()) {
+            // 输入序号与详情类建输入的循环同一份判定：样板给出输入才算一格，标签格无成员时不占号。
+            if (details.inputForCell(cell) == null) {
                 continue;
             }
             if (inputIndex >= table.length) {
@@ -190,12 +185,13 @@ public final class ExtendedAssemblerUnit {
                 return false;
             }
             long multiplier = Math.max(1, details.getInputs()[inputIndex].getMultiplier());
-            boolean substituteEssentia = essentiaCells.contains(cell);
-            Integer scalar = EssentiaSubstitution.scalar(pattern.grid().get(cell));
-            ItemStack placed = substituteEssentia && scalar != null
-                    ? takeEssentiaFirst(table[inputIndex], scalar, level)
-                    : take(table[inputIndex], (int) Math.min(multiplier, 64), level);
-            if (placed.isEmpty()) {
+            // 与 AE2 的 fillCraftingGrid 同序：样板里声明的主候选（可能是流体或源质）优先，
+            // 凑得齐整份就摆它；否则回退到 CPU 交来的原物品。格子里摆什么就画什么。
+            ItemStack placed = takePrimary(table[inputIndex], details.slotInput(cell));
+            if (placed == null) {
+                placed = take(table[inputIndex], (int) Math.min(multiplier, 64));
+            }
+            if (placed == null || placed.isEmpty()) {
                 clearGrid();
                 return false;
             }
@@ -203,7 +199,7 @@ public final class ExtendedAssemblerUnit {
             inputIndex++;
         }
         for (; inputIndex < table.length; inputIndex++) {
-            ItemStack placed = take(table[inputIndex], 64, level);
+            ItemStack placed = take(table[inputIndex], 64);
             if (placed.isEmpty()) {
                 clearGrid();
                 return false;
@@ -221,50 +217,46 @@ public final class ExtendedAssemblerUnit {
     }
 
     /**
-     * 源质替换的格位先找源质 key，找不到再退回原来的取料顺序。
-     * 不这么做的话，计数器里的原物品排在前面，替换永远轮不到。
+     * 取一份主候选：物品直接转堆，流体与源质按样板里写的数量整份包装。
+     *
+     * @return 摆进格子的那一件；计数器里不够整份时返回 {@code null}（由调用方回退到原物品）
      */
-    private static ItemStack takeEssentiaFirst(KeyCounter counter, int scalar, Level level) {
-        for (var entry : counter) {
-            if (!(entry.getKey() instanceof AEssentiaKey essence)) {
-                continue;
-            }
-            ItemStack wrapped = AssemblerSubstitution.wrapEssentiaForScalar(essence, scalar, level);
-            if (wrapped == null) {
-                continue;
-            }
-            counter.remove(essence, AssemblerSubstitution.cost(essence, wrapped));
-            return wrapped;
+    private static @Nullable ItemStack takePrimary(KeyCounter counter, @Nullable GenericStack primary) {
+        if (primary == null) {
+            return null;
         }
-        return ItemStack.EMPTY;
+        AEKey key = primary.what();
+        long need = Math.max(1, primary.amount());
+        if (counter.get(key) < need) {
+            return null;
+        }
+        if (key instanceof AEItemKey itemKey) {
+            ItemStack stack = itemKey.toStack((int) Math.min(need, 64));
+            counter.remove(key, stack.getCount());
+            return stack;
+        }
+        ItemStack wrapped = AssemblerSubstitution.wrap(key, need);
+        if (wrapped == null || wrapped.isEmpty()) {
+            return null;
+        }
+        counter.remove(key, need);
+        return wrapped;
     }
 
     /**
-     * 从推来的计数器取一件网格材料。物品直接转堆；流体与源质先包装成容器，
-     * 消耗的 key 数量按容器容量算，包装不出来就换下一个候选。
+     * 从推来的计数器取一件物品候选。
+     *
+     * <p>只认物品，与 AE2 {@code fillCraftingGrid} 的回退分支同口径：非物品 key 一律由
+     * {@link #takePrimary} 按整份包装，这里若也去包，就会顺手把剩下的零头包成一个
+     * 数量对不上的包装栈。</p>
      */
-    private static ItemStack take(KeyCounter counter, int wanted, Level level) {
+    private static ItemStack take(KeyCounter counter, int wanted) {
         for (var entry : counter) {
-            AEKey key = entry.getKey();
-            long available = entry.getLongValue();
-            if (available <= 0) {
-                continue;
-            }
-            if (key instanceof AEItemKey itemKey) {
-                ItemStack stack = itemKey.toStack((int) Math.min(available, wanted));
-                counter.remove(key, stack.getCount());
+            if (entry.getKey() instanceof AEItemKey itemKey && entry.getLongValue() > 0) {
+                ItemStack stack = itemKey.toStack((int) Math.min(entry.getLongValue(), wanted));
+                counter.remove(itemKey, stack.getCount());
                 return stack;
             }
-            ItemStack wrapped = AssemblerSubstitution.wrap(key, Math.min(available, wanted), level);
-            if (wrapped == null || wrapped.isEmpty()) {
-                continue;
-            }
-            long cost = AssemblerSubstitution.cost(key, wrapped);
-            if (cost > available) {
-                continue;
-            }
-            counter.remove(key, cost);
-            return wrapped;
         }
         return ItemStack.EMPTY;
     }

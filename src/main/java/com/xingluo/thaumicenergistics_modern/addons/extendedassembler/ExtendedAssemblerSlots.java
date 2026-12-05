@@ -9,7 +9,7 @@ import appeng.menu.SlotSemantics;
 import appeng.menu.slot.AppEngSlot;
 import appeng.menu.slot.IOptionalSlot;
 import appeng.menu.slot.OutputSlot;
-import com.beiwu.thaumicenergistics_ce.recipe.arcane.ArcanePatternDetails;
+import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.pattern.ModernArcanePatternDetails;
 import com.leclowndu93150.thaumaturge.content.wands.ItemWand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
@@ -55,7 +55,7 @@ public final class ExtendedAssemblerSlots {
         if (stack.isEmpty() || level == null) {
             return false;
         }
-        return PatternDetailsHelper.decodePattern(stack, level) instanceof ArcanePatternDetails;
+        return PatternDetailsHelper.decodePattern(stack, level) instanceof ModernArcanePatternDetails;
     }
 
     /**
@@ -130,11 +130,11 @@ public final class ExtendedAssemblerSlots {
             }
             // 客户端能解码当前页的样板就按样板的格位判定；供应器推来的任务客户端手上没有样板，
             // 这时靠服务端同步的 pageExecuting 让整页保持不灰，而不是把九格全判成不可用。
-            ArcanePatternDetails details = menu.currentPattern(page);
+            ModernArcanePatternDetails details = menu.currentPattern(page);
             if (details == null) {
                 return menu.pageExecuting;
             }
-            return !details.pattern().cellChoices(getSlotIndex()).isEmpty();
+            return details.inputForCell(getSlotIndex()) != null;
         }
 
         /** 与 AE2 同款：不要因为「当前解不出样板」就把格子标成红色的非法状态。 */

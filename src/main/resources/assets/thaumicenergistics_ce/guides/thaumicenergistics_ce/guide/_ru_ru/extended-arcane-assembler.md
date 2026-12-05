@@ -6,7 +6,7 @@ navigation:
   icon: thaumicenergistics_modern:extended_arcane_assembler
 item_ids:
 - thaumicenergistics_modern:extended_arcane_assembler
-- thaumicenergistics_ce:arcane_pattern
+- thaumicenergistics_modern:arcane_crafting_pattern
 ---
 
 # Расширенный арканный сборщик

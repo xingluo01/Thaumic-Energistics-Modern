@@ -1,15 +1,17 @@
 package com.xingluo.thaumicenergistics_modern.gametest;
 
 import appeng.api.stacks.AEItemKey;
+import appeng.api.stacks.GenericStack;
 import appeng.api.stacks.KeyCounter;
 import appeng.api.storage.MEStorage;
 import com.beiwu.thaumicenergistics_ce.compat.thaumaturge.TcRegistry;
+import com.beiwu.thaumicenergistics_ce.integration.ae2.AEssentiaKey;
 import com.beiwu.thaumicenergistics_ce.recipe.arcane.ThEArcanePattern;
 import com.leclowndu93150.thaumaturge.api.aspect.AspectList;
 import com.leclowndu93150.thaumaturge.api.aspect.IAspect;
 import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.ArcaneCrystalFill;
-import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.ArcanePatternFlags;
 import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.SpecialCraftingPattern;
+import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.pattern.ModernArcanePatternData;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -29,7 +31,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * 奥术编码终端里不依赖界面与玩家的那部分：占位水晶补全、样板开关的记录、特殊配方兜底。
+ * 奥术编码终端里不依赖界面与玩家的那部分：占位水晶补全、奥术合成样板数据的往返、特殊配方兜底。
  *
  * <p>这两块逻辑最容易在重构里悄悄坏掉，而实机复现要开客户端、摆配方、等 JEI，
  * 所以放在 GameTest 里跑。需要真实注册表的用例一律从 {@link ServerLevel} 取要素，
@@ -196,30 +198,51 @@ public final class ArcaneEncodingGameTests {
         helper.succeed();
     }
 
-    // -- 样板开关 ----------------------------------------------------------
+    // -- 奥术合成样板数据 ---------------------------------------------------
 
-    /** 开关写进 CustomData 后能原样读回。 */
+    /** 样板数据写进 CustomData 后能原样读回：配方、格位主候选的数量、两个替换开关。 */
     @GameTest(template = TEMPLATE)
-    public static void flagsRoundTrip(GameTestHelper helper) {
-        ItemStack stack = new ItemStack(Items.PAPER);
-        helper.assertFalse(ArcanePatternFlags.present(stack), "普通物品不该被判为带开关记录");
+    public static void patternDataRoundTrip(GameTestHelper helper) {
+        List<ItemStack> patternGrid = emptyGrid();
+        patternGrid.set(0, new ItemStack(Items.STONE));
+        ThEArcanePattern recipe = new ThEArcanePattern(
+                new ItemStack(Items.STONE),
+                patternGrid,
+                List.of(),
+                ThEArcanePattern.GRID_SIDE,
+                ThEArcanePattern.GRID_SIDE,
+                AspectList.EMPTY,
+                0,
+                null,
+                null,
+                Collections.nCopies(CELLS, null));
 
         ResourceLocation ignis = ResourceLocation.fromNamespaceAndPath("thaumaturge", "ignis");
-        ArcanePatternFlags.Flags flags =
-                new ArcanePatternFlags.Flags(true, false, Map.of(2, ignis));
-        ArcanePatternFlags.write(stack, flags);
+        List<GenericStack> slotInputs = new ArrayList<>(Collections.nCopies(CELLS, null));
+        // 一格按源质走，数量就是容器标量；规划与发配读的就是这个数。
+        slotInputs.set(2, new GenericStack(AEssentiaKey.of(ignis), 10));
+        ModernArcanePatternData data = new ModernArcanePatternData(
+                recipe, slotInputs, true, Map.of(2, ignis));
 
-        helper.assertTrue(ArcanePatternFlags.present(stack), "写入后 present 仍为假");
-        ArcanePatternFlags.Flags read = ArcanePatternFlags.read(stack);
-        helper.assertTrue(read.substitution(), "物品替换没读回来");
-        helper.assertFalse(read.fluidSubstitution(), "流体替换被误置为真");
+        var registries = helper.getLevel().registryAccess();
+        ItemStack stack = new ItemStack(Items.PAPER);
+        data.writeTo(stack, registries);
+
+        ModernArcanePatternData read = ModernArcanePatternData.of(stack, registries);
+        helper.assertTrue(read != null, "写进去的样板数据读不回来");
+        helper.assertTrue(read.recipe().result().is(Items.STONE), "配方产物没读回来");
+        helper.assertTrue(read.fluidSubstitution(), "流体替换开关没读回来");
         helper.assertTrue(ignis.equals(read.essentiaAspects().get(2)), "源质替换表没读回来");
+        GenericStack primary = read.slotInput(2);
+        helper.assertTrue(primary != null && primary.amount() == 10, "格位主候选的数量没读回来");
+        helper.assertTrue(primary != null && primary.what().equals(AEssentiaKey.of(ignis)), "格位主候选的 key 变了");
+        helper.assertTrue(read.slotInput(0) == null, "没有替换的空格被写成非空");
         helper.succeed();
     }
 
-    /** 老样板（只有 TECE 自己的 Pattern 子标签）读成「全关」，载入时不得拿它覆盖界面开关。 */
+    /** 只有 TECE 自己那份 Pattern 子标签的老样板不再被本模组认成样板。 */
     @GameTest(template = TEMPLATE)
-    public static void oldPatternHasNoFlags(GameTestHelper helper) {
+    public static void oldPatternIsNotAccepted(GameTestHelper helper) {
         ItemStack stack = new ItemStack(Items.PAPER);
         CompoundTag tag = new CompoundTag();
         CompoundTag pattern = new CompoundTag();
@@ -227,9 +250,9 @@ public final class ArcaneEncodingGameTests {
         tag.put("Pattern", pattern);
         stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
 
-        helper.assertFalse(ArcanePatternFlags.present(stack), "老样板被误判为带开关记录");
         helper.assertTrue(
-                ArcanePatternFlags.Flags.NONE.equals(ArcanePatternFlags.read(stack)), "老样板读出了非空开关");
+                ModernArcanePatternData.of(stack, helper.getLevel().registryAccess()) == null,
+                "老样板被读成了本模组样板");
         helper.succeed();
     }
 

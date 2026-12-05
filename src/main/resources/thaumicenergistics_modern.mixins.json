@@ -13,8 +13,6 @@
     "UpgradesEssentiaCardMixin",
     "EssentiaVesselDecorationMixin",
     "MenuEssentiaTerminalFillMixin",
-    "ArcanePatternEssentiaInputsMixin",
-    "ArcanePatternTooltipMixin",
     "CraftingServiceResearchGateMixin",
     "AlchemyProviderPrefetchMixin",
     "AlchemyReceiverPrefetchMixin",
@@ -23,7 +21,6 @@
     "AlchemyConnectionShapeMixin"
   ],
   "client": [
-    "RepoAccessor",
     "ArcaneEncodingUpgradeTooltipMixin",
     "MEStorageScreenEssentiaGestureMixin",
     "AEBaseScreenEssentiaReleaseMixin",

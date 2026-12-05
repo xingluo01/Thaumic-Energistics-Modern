@@ -14,6 +14,7 @@
   "gui.thaumicenergistics_modern.wireless_arcane_encoding_terminal": "Wireless Arcane Encoding Terminal",
   "item.thaumicenergistics_modern.arcane_encoding_terminal": "ME Arcane Encoding Terminal",
   "item.thaumicenergistics_modern.wireless_arcane_encoding_terminal": "Wireless Arcane Encoding Terminal",
+  "item.thaumicenergistics_modern.arcane_crafting_pattern": "Arcane Crafting Pattern",
   "tc.research_name.ARCANEENCODINGTERMINAL": "On Modernization",
   "tc.research_text.ARCANEENCODINGTERMINAL.stage.1": "The inscriber grows on you the way a dull chore does. Every pattern means carrying a knowledge core over by hand, and I had started to think that was simply my lot. The thought bothered me.<BR>Then I met a modern pattern encoding terminal, and the answer was obvious: gather the pattern slot, the encoding grid and the pattern panel onto one board on the cable, and the carrying ends. Now seems like a good time to try.",
   "tc.research_text.ARCANEENCODINGTERMINAL.stage.2": "Standing at the terminal still kept me chained in place. I had seen those little wireless terminals before, but never dared put one next to arcane encoding.<BR>Pressed together, it worked. The encoding side is light enough that a battery fits in the space it frees, and I finally hold the key that keeps me from being tied to one spot.",

@@ -153,19 +153,21 @@ public class ScreenExtendedArcaneAssembler extends UpgradeableScreen<MenuExtende
             return;
         }
         var font = Minecraft.getInstance().font;
-        // 槽位 16px：图标按 1.0 铺满，读数缩到 0.55 放右下角。
-        AspectRendering.renderGui(graphics, font, slot.x, slot.y, aspect, 1.0F);
+        // 最后一个参数是「要素数量」，不是缩放：传 1.0 会在图标角上多印一个 1，
+        // 与下面的消耗读数叠成两个数。这里传 0 只画图标，数字由下面的读数独占那个角。
+        AspectRendering.renderGui(graphics, font, slot.x, slot.y, aspect, 0.0F);
         int cost = getMenu().getPrimalCost(index);
         // 槽位数字用注册文本，并显式指定 AE 用的标准像素体：
         // 不指定时走 Minecraft 默认字体，会被高清字体资源包替换掉。
         String text = Component.translatable(
                 "gui.thaumicenergistics_modern.extended_arcane_assembler.vis",
                 ExtendedAssemblerVis.visText(cost)).withStyle(AE_FONT).getString();
+        // 读数占的就是要素数量那个角：右下、右对齐贴边、底部贴边。
         float textScale = 0.55F;
         int textWidth = Math.round(font.width(text) * textScale);
         int textHeight = Math.round(font.lineHeight * textScale);
-        int x = slot.x + 16 - textWidth - 1;
-        int y = slot.y + 16 - textHeight - 1;
+        int x = slot.x + 16 - textWidth;
+        int y = slot.y + 16 - textHeight;
         graphics.pose().pushPose();
         graphics.pose().translate(x, y, 300.0F);
         graphics.pose().scale(textScale, textScale, 1.0F);

@@ -28,9 +28,9 @@ import appeng.util.inv.AppEngInternalInventory;
 import appeng.util.inv.CombinedInternalInventory;
 import com.beiwu.thaumicenergistics_ce.item.ItemVisConnectionCard;
 import com.beiwu.thaumicenergistics_ce.part.PartVisInterface;
-import com.beiwu.thaumicenergistics_ce.recipe.arcane.ArcanePatternDetails;
 import com.beiwu.thaumicenergistics_ce.recipe.arcane.TerminalAuraPayment;
 import com.beiwu.thaumicenergistics_ce.recipe.arcane.ThEArcanePattern;
+import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.pattern.ModernArcanePatternDetails;
 import com.leclowndu93150.thaumaturge.api.aspect.TTAspects;
 import com.leclowndu93150.thaumaturge.api.transaction.Transaction;
 import com.leclowndu93150.thaumaturge.content.wands.ItemWand;
@@ -57,7 +57,7 @@ import org.jspecify.annotations.Nullable;
  * 拓展奥术装配室：以 AE2 分子装配室为蓝本，把 3×3 网格扩成 5×3（左右各 3 个元始显示槽），
  * 并加入 4 个装备槽、1 个法杖槽与 8 页并行合成单元。
  *
- * <p>只接受 {@link ArcanePatternDetails}，普通分子装配室的合成样板在这里不会被接受。
+ * <p>只接受 {@link ModernArcanePatternDetails}，普通分子装配室的合成样板在这里不会被接受。
  * 元始魔力与 Vis 由魔力访问卡取来——卡是绑定过 Vis 接口的钥匙，走的是与奥术合成终端完全相同的
  * 一条链；网络里另放了灵气存储元件时也能顶替。取到的 centivis 先充进法杖，合成完成时再扣掉。</p>
  */
@@ -189,7 +189,7 @@ public class BlockEntityExtendedArcaneAssembler extends AENetworkedInvBlockEntit
         return unit.plan() != null && unit.isAwake();
     }
 
-    public @Nullable ArcanePatternDetails currentPattern(int index) {
+    public @Nullable ModernArcanePatternDetails currentPattern(int index) {
         ExtendedAssemblerUnit unit = unit(index);
         if (isClientSide()) {
             return unit.clientPlan(getLevel());
@@ -201,7 +201,7 @@ public class BlockEntityExtendedArcaneAssembler extends AENetworkedInvBlockEntit
 
     @Override
     public boolean pushPattern(IPatternDetails patternDetails, KeyCounter[] table, Direction where) {
-        if (!(patternDetails instanceof ArcanePatternDetails arcane)) {
+        if (!(patternDetails instanceof ModernArcanePatternDetails arcane)) {
             return false;
         }
         // 铺料是「从供应器交过来的计数器里扣数」，一旦扣了又失败，那份材料就凭空消失了。
@@ -644,11 +644,11 @@ public class BlockEntityExtendedArcaneAssembler extends AENetworkedInvBlockEntit
     /**
      * 这一页是否已经可以开工：样板声明的格位都在、物品也对，不属于样板的格位是空的，晶体也齐。
      *
-     * <p>遍历顺序必须与 {@link ArcanePatternDetails} 构建输入时完全一致（只有能给出候选的格位才占一个
+     * <p>遍历顺序必须与 {@link ModernArcanePatternDetails} 构建输入时完全一致（只有能给出候选的格位才占一个
      * 输入序号），否则标签格位会让序号错位，判出来的结果就是错的。</p>
      */
     private boolean manualGridReady(ExtendedAssemblerUnit unit) {
-        ArcanePatternDetails plan = unit.plan();
+        ModernArcanePatternDetails plan = unit.plan();
         if (plan == null) {
             return false;
         }
@@ -656,7 +656,7 @@ public class BlockEntityExtendedArcaneAssembler extends AENetworkedInvBlockEntit
         int inputIndex = 0;
         for (int cell = 0; cell < ExtendedAssemblerUnit.GRID_SIZE; cell++) {
             ItemStack current = unit.grid().getStackInSlot(cell);
-            if (plan.pattern().cellChoices(cell).isEmpty()) {
+            if (plan.inputForCell(cell) == null) {
                 if (!current.isEmpty()) {
                     return false;
                 }
@@ -666,8 +666,7 @@ public class BlockEntityExtendedArcaneAssembler extends AENetworkedInvBlockEntit
                 return false;
             }
             var input = inputs[inputIndex++];
-            AEItemKey key = AEItemKey.of(current);
-            if (key == null || !input.isValid(key, getLevel())) {
+            if (!AssemblerSubstitution.isPlacedInput(input, current, getLevel())) {
                 return false;
             }
         }
@@ -686,10 +685,13 @@ public class BlockEntityExtendedArcaneAssembler extends AENetworkedInvBlockEntit
      * 一部分、或某格被不属于样板的物品占住，这一页就永远合不出来，料还会一直留在网格里。所以先按 key
      * 汇总整份需求做模拟抽取、再一次性真抽；真抽中途失败就原路退回网络。</p>
      *
+     * <p>开了替换的格位与供应器推单同序：先抽替换料（流体按整桶、源质按格位原容器的标量），
+     * 包成物品摆进格子，没有替换料才回退到物品候选。</p>
+     *
      * @return 网格是否已可开工
      */
     private boolean pullFromNetwork(ExtendedAssemblerUnit unit) {
-        ArcanePatternDetails plan = unit.plan();
+        ModernArcanePatternDetails plan = unit.plan();
         if (plan == null) {
             return false;
         }
@@ -699,11 +701,11 @@ public class BlockEntityExtendedArcaneAssembler extends AENetworkedInvBlockEntit
         }
         var inputs = plan.getInputs();
 
-        AEItemKey[] wanted = new AEItemKey[ExtendedAssemblerUnit.GRID_SIZE];
-        Map<AEItemKey, Long> demand = new LinkedHashMap<>();
+        GridPick[] wanted = new GridPick[ExtendedAssemblerUnit.GRID_SIZE];
+        Map<AEKey, Long> demand = new LinkedHashMap<>();
         int inputIndex = 0;
         for (int cell = 0; cell < ExtendedAssemblerUnit.GRID_SIZE; cell++) {
-            if (plan.pattern().cellChoices(cell).isEmpty()) {
+            if (plan.inputForCell(cell) == null) {
                 continue;
             }
             if (inputIndex >= inputs.length) {
@@ -711,18 +713,16 @@ public class BlockEntityExtendedArcaneAssembler extends AENetworkedInvBlockEntit
             }
             var input = inputs[inputIndex++];
             ItemStack current = unit.grid().getStackInSlot(cell);
-            if (!current.isEmpty()) {
-                AEItemKey key = AEItemKey.of(current);
-                if (key != null && input.isValid(key, getLevel())) {
-                    continue;
-                }
+            // 摆好的替换料是包装物品或源质容器，不是样板声明的那个物品 key，判「已就位」要连包装一起认。
+            if (AssemblerSubstitution.isPlacedInput(input, current, getLevel())) {
+                continue;
             }
-            AEItemKey pick = firstAvailable(storage, input, 1);
+            GridPick pick = pickFor(storage, plan, cell, input);
             if (pick == null) {
                 return false;
             }
             wanted[cell] = pick;
-            demand.merge(pick, 1L, Long::sum);
+            demand.merge(pick.key(), pick.amount(), Long::sum);
         }
         // 同名原料占多格时要连总量一起够：逐格模拟只能回答「这一格有没有一件」，回答不了「够不够两份」。
         for (var entry : demand.entrySet()) {
@@ -737,29 +737,59 @@ public class BlockEntityExtendedArcaneAssembler extends AENetworkedInvBlockEntit
         }
         ejectInvalidCells(unit);
 
-        List<AEItemKey> placedKeys = new ArrayList<>();
+        List<GridPick> placed = new ArrayList<>();
         List<Integer> placedSlots = new ArrayList<>();
         for (int cell = 0; cell < ExtendedAssemblerUnit.GRID_SIZE; cell++) {
-            AEItemKey key = wanted[cell];
-            if (key == null) {
+            GridPick pick = wanted[cell];
+            if (pick == null) {
                 continue;
             }
-            if (storage.extract(key, 1, Actionable.MODULATE, actionSource) <= 0) {
-                for (int back = placedSlots.size() - 1; back >= 0; back--) {
-                    if (storage.insert(placedKeys.get(back), 1, Actionable.MODULATE, actionSource) > 0) {
+            if (storage.extract(pick.key(), pick.amount(), Actionable.MODULATE, actionSource) < pick.amount()) {
+                for (int back = placed.size() - 1; back >= 0; back--) {
+                    GridPick done = placed.get(back);
+                    if (storage.insert(done.key(), done.amount(), Actionable.MODULATE, actionSource) > 0) {
                         unit.grid().setItemDirect(placedSlots.get(back), ItemStack.EMPTY);
                     }
                 }
                 saveChanges();
                 return false;
             }
-            unit.grid().setItemDirect(cell, key.toStack(1));
-            placedKeys.add(key);
+            unit.grid().setItemDirect(cell, pick.stack());
+            placed.add(pick);
             placedSlots.add(cell);
         }
         saveChanges();
         return true;
     }
+
+    /** 一格要从网络抽什么：样板声明的主候选优先，不够整份（或网络没有）就回退到原物品候选。 */
+    private @Nullable GridPick pickFor(MEStorage storage, ModernArcanePatternDetails plan, int cell,
+            IPatternDetails.IInput input) {
+        GenericStack primary = plan.slotInput(cell);
+        if (primary != null) {
+            AEKey key = primary.what();
+            long need = Math.max(1, primary.amount());
+            if (storage.extract(key, need, Actionable.SIMULATE, actionSource) >= need) {
+                if (key instanceof AEItemKey itemKey) {
+                    return new GridPick(key, need, itemKey.toStack((int) Math.min(need, 64)));
+                }
+                ItemStack wrapped = AssemblerSubstitution.wrap(key, need);
+                if (wrapped != null && !wrapped.isEmpty()) {
+                    return new GridPick(key, need, wrapped);
+                }
+            }
+        }
+        for (GenericStack possible : input.getPossibleInputs()) {
+            if (possible != null && possible.what() instanceof AEItemKey key
+                    && storage.extract(key, 1, Actionable.SIMULATE, actionSource) >= 1) {
+                return new GridPick(key, 1, key.toStack(1));
+            }
+        }
+        return null;
+    }
+
+    /** 一格的抽取计划：key 与数量用于扣网络，stack 是摆进网格的样子。 */
+    private record GridPick(AEKey key, long amount, ItemStack stack) {}
 
     /** 复合晶体等「vis 付不了、只能当物品给」的输入，补进晶体暂存。 */
     private boolean fillCrystals(ExtendedAssemblerUnit unit, appeng.api.crafting.IPatternDetails.IInput[] inputs,
@@ -823,7 +853,7 @@ public class BlockEntityExtendedArcaneAssembler extends AENetworkedInvBlockEntit
 
     /** 把不属于当前样板的格位清出去（送不回网络的就丢在机器脚下，绝不静默吞掉）。 */
     private void ejectInvalidCells(ExtendedAssemblerUnit unit) {
-        ArcanePatternDetails plan = unit.plan();
+        ModernArcanePatternDetails plan = unit.plan();
         if (plan == null) {
             return;
         }
@@ -832,10 +862,11 @@ public class BlockEntityExtendedArcaneAssembler extends AENetworkedInvBlockEntit
         for (int cell = 0; cell < ExtendedAssemblerUnit.GRID_SIZE; cell++) {
             ItemStack current = unit.grid().getStackInSlot(cell);
             boolean valid = false;
-            if (!plan.pattern().cellChoices(cell).isEmpty() && inputIndex < inputs.length) {
-                var input = inputs[inputIndex++];
-                AEItemKey key = current.isEmpty() ? null : AEItemKey.of(current);
-                valid = key != null && input.isValid(key, getLevel());
+            IPatternDetails.IInput input = plan.inputForCell(cell);
+            if (input != null && inputIndex < inputs.length) {
+                inputIndex++;
+                // 替换料摆进格子的样子不是样板声明的物品，合法性判断要连包装一起认。
+                valid = AssemblerSubstitution.isPlacedInput(input, current, getLevel());
             }
             if (valid || current.isEmpty()) {
                 continue;

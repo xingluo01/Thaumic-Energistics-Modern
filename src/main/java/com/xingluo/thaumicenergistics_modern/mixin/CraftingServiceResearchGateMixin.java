@@ -1,5 +1,6 @@
 package com.xingluo.thaumicenergistics_modern.mixin;
 
+import appeng.api.crafting.IPatternDetails;
 import appeng.api.networking.crafting.CraftingSubmitErrorCode;
 import appeng.api.networking.crafting.ICraftingCPU;
 import appeng.api.networking.crafting.ICraftingPlan;
@@ -9,9 +10,12 @@ import appeng.api.networking.security.IActionSource;
 import appeng.crafting.execution.CraftingSubmitResult;
 import appeng.me.service.CraftingService;
 import com.beiwu.thaumicenergistics_ce.recipe.arcane.ArcanePatternDetails;
+import com.beiwu.thaumicenergistics_ce.recipe.arcane.ThEArcanePattern;
 import com.leclowndu93150.thaumaturge.api.recipe.ResearchGate;
+import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.pattern.ModernArcanePatternDetails;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -42,10 +46,11 @@ public abstract class CraftingServiceResearchGateMixin {
             return;
         }
         for (var details : job.patternTimes().keySet()) {
-            if (!(details instanceof ArcanePatternDetails arcane)) {
+            var pattern = arcanePatternOf(details);
+            if (pattern == null) {
                 continue;
             }
-            var gate = arcane.pattern().gate().orElse(null);
+            var gate = pattern.gate().orElse(null);
             if (gate == null || ResearchGate.passes(server, gate)) {
                 continue;
             }
@@ -55,5 +60,16 @@ public abstract class CraftingServiceResearchGateMixin {
             cir.setReturnValue(CraftingSubmitResult.simpleError(CraftingSubmitErrorCode.INCOMPLETE_PLAN));
             return;
         }
+    }
+
+    /** 两种奥术样板都认：本模组自己的合成样板，以及 TECE 的旧样板（仍在其它机器里流通）。 */
+    private static @Nullable ThEArcanePattern arcanePatternOf(IPatternDetails details) {
+        if (details instanceof ModernArcanePatternDetails modern) {
+            return modern.pattern();
+        }
+        if (details instanceof ArcanePatternDetails legacy) {
+            return legacy.pattern();
+        }
+        return null;
     }
 }

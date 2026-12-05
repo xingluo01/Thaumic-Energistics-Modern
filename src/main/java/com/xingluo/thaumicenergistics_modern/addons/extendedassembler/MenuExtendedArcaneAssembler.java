@@ -1,12 +1,13 @@
 package com.xingluo.thaumicenergistics_modern.addons.extendedassembler;
 
+import appeng.api.crafting.IPatternDetails;
 import appeng.menu.SlotSemantics;
 import appeng.menu.guisync.GuiSync;
 import appeng.menu.implementations.MenuTypeBuilder;
 import appeng.menu.implementations.UpgradeableMenu;
 import appeng.menu.interfaces.IProgressProvider;
 import appeng.menu.slot.AppEngSlot;
-import com.beiwu.thaumicenergistics_ce.recipe.arcane.ArcanePatternDetails;
+import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.pattern.ModernArcanePatternDetails;
 import com.beiwu.thaumicenergistics_ce.recipe.arcane.ThEArcanePattern;
 import java.util.List;
 import net.minecraft.network.chat.Component;
@@ -18,6 +19,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import org.jspecify.annotations.Nullable;
 
 /**
  * 拓展奥术装配室菜单：8 页并行单元共用一套坐标，只有当前页的槽位启用。
@@ -129,7 +131,7 @@ public class MenuExtendedArcaneAssembler extends UpgradeableMenu<BlockEntityExte
      * {@code plan}，客户端未必。</p>
      */
     private void syncPageState(int requestedPage) {
-        ArcanePatternDetails details = getHost().currentPattern(requestedPage);
+        ModernArcanePatternDetails details = getHost().currentPattern(requestedPage);
         pageExecuting = getHost().isUnitExecuting(requestedPage);
         pageHasPattern = details != null || pageExecuting;
     }
@@ -174,13 +176,13 @@ public class MenuExtendedArcaneAssembler extends UpgradeableMenu<BlockEntityExte
     }
 
     /** 指定页的解码样板；槽位遮盖与输入校验都靠它判断「这一页有没有在跑的东西」。 */
-    public ArcanePatternDetails currentPattern(int requestedPage) {
+    public ModernArcanePatternDetails currentPattern(int requestedPage) {
         return getHost().currentPattern(requestedPage);
     }
 
     /** 当前页的 9 格合成区是否接受该物品。 */
     public boolean isValidItemForSlot(int requestedPage, int slotIndex, ItemStack stack) {
-        ArcanePatternDetails details = getHost().currentPattern(requestedPage);
+        ModernArcanePatternDetails details = getHost().currentPattern(requestedPage);
         if (details == null) {
             return false;
         }
@@ -197,7 +199,10 @@ public class MenuExtendedArcaneAssembler extends UpgradeableMenu<BlockEntityExte
                 return true;
             }
         }
-        return false;
+        // 替换料在格里是包装栈（流体/源质），不是样板声明的那个物品。不认它，机器刚摆好的
+        // 替换料会被槽位校验画成红色非法格——看着就像替换没生效。
+        IPatternDetails.IInput input = details.inputForCell(slotIndex);
+        return input != null && AssemblerSubstitution.isPlacedInput(input, stack, playerLevel());
     }
 
     public Level playerLevel() {
