@@ -5,8 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [],
   "client": [
-    "ArcaneCraftingRecipeTransferMixin",
-    "CraftingRecipeTransferMixin"
+    "ArcaneCraftingTransferCtrlMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -11,23 +11,15 @@
     "EssentiaKeyDisplayNameMixin",
     "EssentiaVisibilityMixin",
     "UpgradesEssentiaCardMixin",
-    "EssentiaVesselDecorationMixin",
-    "MenuEssentiaTerminalFillMixin",
-    "CraftingServiceResearchGateMixin",
-    "AlchemyProviderPrefetchMixin",
-    "AlchemyReceiverPrefetchMixin",
-    "AlchemyProviderLedgerMixin",
-    "AlchemyProviderStorageMixin",
-    "AlchemyConnectionShapeMixin"
+    "CraftingServiceResearchGateMixin"
   ],
   "client": [
     "ArcaneEncodingUpgradeTooltipMixin",
     "MEStorageScreenEssentiaGestureMixin",
+    "MEStorageScreenCraftViewAccessor",
+    "ScreenEssentiaTerminalGestureMixin",
     "AEBaseScreenEssentiaReleaseMixin",
-    "AEBaseScreenGuideTopicMixin",
-    "EssentiaTerminalScreenConsumeMixin",
-    "EssentiaTerminalContainerClickMixin",
-    "ScreenEssentiaTerminalFillMixin"
+    "AEBaseScreenGuideTopicMixin"
   ],
   "injectors": {
     "defaultRequire": 1

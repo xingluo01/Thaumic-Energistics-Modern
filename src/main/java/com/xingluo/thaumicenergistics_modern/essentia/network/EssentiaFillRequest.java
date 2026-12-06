@@ -1,7 +1,6 @@
 package com.xingluo.thaumicenergistics_modern.essentia.network;
 
 import appeng.menu.me.common.MEStorageMenu;
-import com.beiwu.thaumicenergistics_ce.network.EssentiaTerminalReceiver;
 import com.xingluo.thaumicenergistics_modern.ThaumicEnergisticsModern;
 import com.xingluo.thaumicenergistics_modern.essentia.ModernEssentiaOps;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -12,12 +11,12 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 
 /**
- * 「把这个要素从网络抽进我的容器」，任意 ME 终端通用。
+ * 「把这个要素从网络抽进我的容器」，任意 ME 终端通用，含 TECE 的源质终端家族。
  *
  * <p>与 TECE 的 {@code EssentiaFillPayload} 同一语义，只换接收方：那个包只认
- * {@code EssentiaTerminalReceiver}（源质终端家族），普通 ME 终端、合成终端、样板终端
- * 都不是它的接收方，点了也没人接。这里落到 {@link ModernEssentiaOps}，任何
- * {@link MEStorageMenu} 都能执行。</p>
+ * {@code EssentiaTerminalReceiver}（源质终端家族）。家族界面已由本模组的手势层接管，
+ * 上游私有分支被短路，所以家族菜单也走这里——落到 {@link ModernEssentiaOps}，
+ * 任何 {@link MEStorageMenu} 都能执行。</p>
  *
  * <p>{@code where}：{@code -1} 光标、{@code -2} 主手。{@code aspectId} 以 id 上路，
  * 客户端拼错的键匹配不上服务端存储。</p>
@@ -47,8 +46,7 @@ public record EssentiaFillRequest(int containerId, ResourceLocation aspectId, in
 
     public void handle(Player player) {
         if (player.containerMenu instanceof MEStorageMenu menu
-                && menu.containerId == containerId
-                && !(menu instanceof EssentiaTerminalReceiver)) {
+                && menu.containerId == containerId) {
             ModernEssentiaOps.fill(menu, player, where, aspectId, wholeStack);
         }
     }

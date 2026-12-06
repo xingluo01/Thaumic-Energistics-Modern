@@ -118,44 +118,6 @@ public abstract class ArcaneCraftingResultSlotMixin implements ModernArcaneCraft
         ArcaneNetworkContext.pop();
     }
 
-    /**
-     * JEI 转移的目标量剔除「法杖已覆盖」的要素：法杖优先且魔力足够时，这些槽位不需要水晶，
-     * 需求量按 0 传出，填充与退回两边都据此处理。
-     */
-    @Inject(method = "crystalsForTransfer", at = @At("RETURN"), cancellable = true, remap = false)
-    private void modern$dropWandCoveredCrystals(String recipeId, CallbackInfoReturnable<AspectList> cir) {
-        AspectList required = cir.getReturnValue();
-        MenuArcaneCraftingTerminal menu = modern$ownerMenu();
-        if (required == null || required.isEmpty() || menu == null || menu.crystalFirst) {
-            return;
-        }
-        TerminalArcaneCraftingInput input = buildInput();
-        if (input == null || input.isEmpty()) {
-            return;
-        }
-        var preview = ArcaneCraftingTransaction.preview(workbenchContext(), modern$serverPlayer(), input);
-        if (preview == null || !preview.successful()) {
-            return;
-        }
-        var cost = preview.cost();
-        if (cost == null || !cost.paidFromWand() || cost.wandCentivis().isEmpty()) {
-            return;
-        }
-        AspectList trimmed = AspectList.EMPTY;
-        boolean changed = false;
-        for (var entry : required.entries()) {
-            var key = entry.aspect().unwrapKey().orElse(null);
-            if (key != null && cost.wandCentivis().containsKey(key)) {
-                changed = true;
-                continue;
-            }
-            trimmed = trimmed.add(entry.aspect(), entry.amount());
-        }
-        if (changed) {
-            cir.setReturnValue(trimmed);
-        }
-    }
-
     /** 成本事件把网络库存当可供清单；实际扣取仍由 store 负责，不会重复计费。 */
     @Inject(method = "buildInput", at = @At("RETURN"), cancellable = true, remap = false)
     private void modern$withNetworkCrystals(CallbackInfoReturnable<TerminalArcaneCraftingInput> cir) {

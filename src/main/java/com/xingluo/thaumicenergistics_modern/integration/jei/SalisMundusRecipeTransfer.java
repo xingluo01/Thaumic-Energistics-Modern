@@ -8,9 +8,6 @@ import com.beiwu.thaumicenergistics_ce.compat.thaumaturge.TcRegistry;
 import com.beiwu.thaumicenergistics_ce.menu.MenuEssentiaTerminalBase;
 import com.leclowndu93150.thaumaturge.api.aspect.IAspect;
 import com.leclowndu93150.thaumaturge.content.recipe.SalisMundusRecipe;
-import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.menu.MenuArcaneEncodingTerminal;
-import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.network.ArcaneEncodingFillPayload;
-import com.xingluo.thaumicenergistics_modern.addons.arcanecrafting.network.ArcaneGridFillPayload;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -34,7 +31,6 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -132,7 +128,7 @@ final class SalisMundusRecipeTransfer
             if (cell >= GRID_SIZE) {
                 break;
             }
-            cells.set(cell++, shownItems(view));
+            cells.set(cell++, JeiTransferCells.shown(view));
         }
         List<ItemStack> crystals = pickCrystals(menu, player, inputs);
         if (crystals.size() < CRYSTALS) {
@@ -147,39 +143,15 @@ final class SalisMundusRecipeTransfer
         }
 
         if (doTransfer) {
-            if (menu instanceof MenuArcaneEncodingTerminal encoding) {
-                // 编码终端是模板格：送每格的首选，服务端只写格不扣料。
-                PacketDistributor.sendToServer(
-                        new ArcaneEncodingFillPayload(encoding.containerId, firstOfEach(cells)));
-            } else {
-                PacketDistributor.sendToServer(new ArcaneGridFillPayload(menu.containerId, cells));
-            }
+            JeiTransferSender.send(menu, cells);
         }
         return null;
     }
 
     /** JEI 里这一槽显示的全是魔力水晶碎片。 */
     private static boolean isCrystalSlot(IRecipeSlotView view) {
-        List<ItemStack> shown = shownItems(view);
+        List<ItemStack> shown = JeiTransferCells.shown(view);
         return !shown.isEmpty() && shown.stream().allMatch(TcRegistry::isCrystal);
-    }
-
-    private static List<ItemStack> shownItems(IRecipeSlotView view) {
-        List<ItemStack> items = new ArrayList<>();
-        view.getItemStacks().toList().forEach(stack -> {
-            if (!stack.isEmpty()) {
-                items.add(stack.copyWithCount(1));
-            }
-        });
-        return items;
-    }
-
-    private static List<ItemStack> firstOfEach(List<List<ItemStack>> cells) {
-        List<ItemStack> flat = new ArrayList<>(cells.size());
-        for (List<ItemStack> candidates : cells) {
-            flat.add(candidates.isEmpty() ? ItemStack.EMPTY : candidates.getFirst().copyWithCount(1));
-        }
-        return flat;
     }
 
     /**
@@ -201,7 +173,7 @@ final class SalisMundusRecipeTransfer
             consider(byAspect, carried, carried.getCount());
         }
         for (IRecipeSlotView view : inputs) {
-            for (ItemStack shown : shownItems(view)) {
+            for (ItemStack shown : JeiTransferCells.shown(view)) {
                 consider(byAspect, shown, 1L);
             }
         }

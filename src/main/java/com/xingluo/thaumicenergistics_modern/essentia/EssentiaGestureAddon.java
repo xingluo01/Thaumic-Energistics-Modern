@@ -9,8 +9,9 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 /**
  * 源质公共手势的接线入口：只注册三个「任意终端都能收」的请求包。
  *
- * <p>客户端手势层（{@code EssentiaGestures}）按同一套键位发出这三个包；
- * 接收方只认 {@code MEStorageMenu} 且排除 TECE 自家的源质终端（它们走上游那套）。</p>
+ * <p>客户端手势层（{@code EssentiaGestures}）按同一套键位发出这三个包。
+ * 接收方只认 {@code MEStorageMenu}，不区分终端家族：TECE 源质终端家族的界面已由
+ * 本模组接管、上游私有分支被短路，它们的菜单也由这三个包处理。</p>
  */
 public final class EssentiaGestureAddon {
 

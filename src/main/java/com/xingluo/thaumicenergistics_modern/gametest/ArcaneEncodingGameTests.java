@@ -183,7 +183,8 @@ public final class ArcaneEncodingGameTests {
                 12,
                 null,
                 null,
-                Collections.nCopies(CELLS, null));
+                Collections.nCopies(CELLS, null),
+                true);
 
         List<ItemStack> cells = emptyGrid();
         cells.set(2, crystal(aspects.getFirst()));
@@ -215,7 +216,8 @@ public final class ArcaneEncodingGameTests {
                 0,
                 null,
                 null,
-                Collections.nCopies(CELLS, null));
+                Collections.nCopies(CELLS, null),
+                true);
 
         ResourceLocation ignis = ResourceLocation.fromNamespaceAndPath("thaumaturge", "ignis");
         List<GenericStack> slotInputs = new ArrayList<>(Collections.nCopies(CELLS, null));

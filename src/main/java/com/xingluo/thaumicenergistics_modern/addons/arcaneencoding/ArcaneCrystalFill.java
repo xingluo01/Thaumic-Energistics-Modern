@@ -133,7 +133,8 @@ public final class ArcaneCrystalFill {
                 pattern.baseVis(),
                 pattern.research(),
                 pattern.researchStage(),
-                pattern.cellTags());
+                pattern.cellTags(),
+                pattern.substitution());
     }
 
     /** 占位水晶的格号，按网格顺序。 */

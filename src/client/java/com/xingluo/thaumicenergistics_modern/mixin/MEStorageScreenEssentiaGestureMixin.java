@@ -12,16 +12,16 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * 把源质手势挂到 AE2 所有 ME 终端界面上，而不只是源质终端家族。
+ * 把源质手势挂到 AE2 所有 ME 终端界面上，全模组的鼠标语义只有 {@code EssentiaGestures} 一份。
  *
  * <p>上游把那套键位写在 {@code ScreenEssentiaTerminalBase} 里，普通 ME 终端、合成终端、
  * 样板终端继承不到，于是同样的点击落到 AE2 原生路径：安瓿按 {@code getAmountPerUnit()=1}
  * 只请求 1 单位，容器策略要整瓶才肯换，结果是「点了没反应」。这里在 {@link MEStorageScreen}
  * 的鼠标入口前先过一遍公共手势，命中就吃掉这次点击。</p>
  *
- * <p>已经拥有这套手势的界面（源质终端家族，含本模组的编码终端）直接放行，
- * 不重复处理：它们的 {@code mouseClicked} 走自己的实现，必要时还会回到 {@code super}
- * 也就是这里，所以这一步判断是必需的。</p>
+ * <p>源质终端家族（含本模组的编码终端）由 {@code ScreenEssentiaTerminalGestureMixin}
+ * 在更早的覆写里跑同一份判据；它们的 {@code mouseClicked} 未命中时会回到 {@code super}
+ * 也就是这里，所以这个判断是必需的，否则同一次点击会被判两遍。</p>
  *
  * <p>命中的点击还要打上 {@link EssentiaGestureState} 标记：光标非空时原版的
  * {@code slotClicked} 发生在鼠标释放而不是按下（见 {@code AEBaseScreenEssentiaReleaseMixin}），

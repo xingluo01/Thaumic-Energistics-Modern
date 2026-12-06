@@ -65,6 +65,8 @@ public final class SpecialCraftingPattern {
                 0,
                 null,
                 null,
-                noTags);
+                noTags,
+                // 没有配料表就没有标签可替代，开关保持关闭。
+                false);
     }
 }

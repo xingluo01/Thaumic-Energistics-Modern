@@ -1,7 +1,6 @@
 package com.xingluo.thaumicenergistics_modern.essentia.network;
 
 import appeng.menu.me.common.MEStorageMenu;
-import com.beiwu.thaumicenergistics_ce.network.EssentiaTerminalReceiver;
 import com.xingluo.thaumicenergistics_modern.ThaumicEnergisticsModern;
 import com.xingluo.thaumicenergistics_modern.essentia.ModernEssentiaOps;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -39,8 +38,7 @@ public record EssentiaTakePhialRequest(int containerId, ResourceLocation aspectI
 
     public void handle(Player player) {
         if (player.containerMenu instanceof MEStorageMenu menu
-                && menu.containerId == containerId
-                && !(menu instanceof EssentiaTerminalReceiver)) {
+                && menu.containerId == containerId) {
             ModernEssentiaOps.takePhial(menu, player, aspectId);
         }
     }

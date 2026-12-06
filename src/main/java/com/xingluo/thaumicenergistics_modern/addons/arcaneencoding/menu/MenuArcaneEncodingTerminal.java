@@ -50,6 +50,7 @@ import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.part.PartArca
 import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.SpecialCraftingPattern;
 import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.pattern.ModernArcanePatternData;
 import com.xingluo.thaumicenergistics_modern.addons.extendedassembler.AssemblerSubstitution;
+import com.xingluo.thaumicenergistics_modern.integration.jei.JeiTransferCells;
 import com.beiwu.thaumicenergistics_ce.integration.ae2.AEssentiaKey;
 
 /**
@@ -804,25 +805,12 @@ public abstract class MenuArcaneEncodingTerminal extends MenuEssentiaTerminalBas
     }
 
     /**
-     * 按「允许替代品」重建样板：关掉时把九个格位标签清空。
-     * 发布版 TECE 的记录没有 {@code withEncodingFlags}，只能在这里按公开构造器的契约重写。
+     * 按「允许替代品」重建样板。TECE 2.7.6.4 起记录自带 {@code substitution} 与
+     * {@link ThEArcanePattern#withSubstitution(boolean)}：关掉替代只翻这个标志，
+     * 格位标签留着，重新打开时无需再从配方解析。
      */
     private static ThEArcanePattern applySubstitution(ThEArcanePattern pattern, boolean substitutes) {
-        if (substitutes) {
-            return pattern;
-        }
-        List<TagKey<Item>> noTags = Collections.nCopies(ThEArcanePattern.MAX_GRID, null);
-        return new ThEArcanePattern(
-                pattern.result(),
-                pattern.grid(),
-                pattern.ingredients(),
-                pattern.gridWidth(),
-                pattern.gridHeight(),
-                pattern.crystals(),
-                pattern.baseVis(),
-                pattern.research(),
-                pattern.researchStage(),
-                noTags);
+        return pattern.withSubstitution(substitutes);
     }
 
     /**
@@ -852,14 +840,15 @@ public abstract class MenuArcaneEncodingTerminal extends MenuEssentiaTerminalBas
      * JEI 转移过来的九格模板。只写网格，不搬运真实物品：
      * 编码网格记录的是"要编什么"，网络与背包里的库存不在这里扣。
      */
-    public void applyEncodedGrid(List<ItemStack> cells) {
+    public void applyEncodedGrid(List<List<ItemStack>> cells) {
         if (isClientSide()) {
             return;
         }
         // JEI 转移给的是配方里那份占位水晶，落格前先换成网络里的第一块具体水晶。
-        List<ItemStack> resolved = ArcaneCrystalFill.resolveCells(cells, super.storage);
-        for (int i = 0; i < GRID_SIZE && i < resolved.size(); i++) {
-            grid.setItemDirect(i, resolved.get(i));
+        List<ItemStack> picked = JeiTransferCells.firstOfEach(cells);
+        List<ItemStack> resolved = ArcaneCrystalFill.resolveCells(picked, super.storage);
+        for (int i = 0; i < GRID_SIZE; i++) {
+            grid.setItemDirect(i, i < resolved.size() ? resolved.get(i) : ItemStack.EMPTY);
         }
         status = STATUS_READY;
         broadcastChanges();

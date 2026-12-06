@@ -40,7 +40,7 @@
 
 ## 依赖坐标与前置覆盖
 
-- 默认从 CurseMaven / Modrinth / ModMaven 解析公开版本（`thaumicenergistics_ce` 2.7.6.3、`thaumaturge` 1.1.1、`ae2` 19.2.17 等），保证 CI 可复现。
+- 默认从 CurseMaven / Modrinth / ModMaven 解析公开版本（`thaumicenergistics_ce` 2.7.6.5、`thaumaturge` 1.1.1、`ae2` 19.2.17 等），保证 CI 可复现。
 - 本地联调未发布的前置构建时，通过 `-Ptece_jar=<路径>` 或 `-Pthaumaturge_jar=<路径>` 覆写，不把本机路径写进 `build.gradle`。
 
 ## 常用命令
