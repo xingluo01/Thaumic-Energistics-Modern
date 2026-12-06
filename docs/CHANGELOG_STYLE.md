@@ -8,7 +8,7 @@
 
 ## 分类
 
-固定六节，顺序不变：Added / Changed / Fixed / Removed / Deprecated / Security。每节最多出现一次，无内容写 `- （无）`。
+固定六节，顺序不变：新增 / 变更 / 修复 / 移除 / 弃用 / 安全。每节最多出现一次，无内容写 `- （无）`。
 
 ## 条目规则
 
@@ -26,7 +26,7 @@ grep '^- ' CHANGELOG_UNRELEASED.md | while IFS= read -r l; do n=$(printf %s "$l"
 
 ## 发版搬运
 
-1. 将 `## Unreleased` 改成 `## [版本号] - YYYY-MM-DD`，版本号按 SemVer。
-2. 整段移到 `CHANGELOG.md` 顶部，原 `Unreleased` 段清回骨架。
+1. 将 `## 未发布` 改成 `## [版本号] - YYYY-MM-DD`，版本号按 SemVer。
+2. 整段移到 `CHANGELOG.md` 顶部，原 `未发布` 段清回骨架。
 3. 核对 `memory/YYYY-MM-DD.md` 的验证证据与 `docs/RELEASE.md` 的检查项。
 4. 提交信息与 tag 号一致。

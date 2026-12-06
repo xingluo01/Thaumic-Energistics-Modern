@@ -51,6 +51,14 @@ public final class ExtendedAssemblerSlots {
 
     private ExtendedAssemblerSlots() {}
 
+    /**
+     * 把页号夹进合法区间。页码即单元下标：每页各注册一套语义，只有当前页启用，
+     * 所以越界值必须在这里收口，别让 {@code getSlots} 拿到 null。
+     */
+    static int clampUnit(int index) {
+        return Math.max(0, Math.min(PAGES - 1, index));
+    }
+
     static boolean isArcanePattern(ItemStack stack, net.minecraft.world.level.Level level) {
         if (stack.isEmpty() || level == null) {
             return false;

@@ -1,0 +1,7 @@
+# 工具链入口：mise 只负责 JDK 与公共目录，Gradle 交给项目 wrapper。
+# 版本与 gradle/wrapper/gradle-wrapper.properties 对齐即可，不需要在这里再声明 gradle：
+# mise 的 gradle 后端在 Windows 上按 gradle.exe 找二进制，官方分发包只有 gradle.bat，
+# 会装出一个用不了的 shim。项目构建统一走 ./gradlew，版本由 wrapper 锁定，换机器可复现。
+# GRADLE_USER_HOME 属于本机路径，写在全局 mise 配置的 [env] 里，不进这个文件。
+[tools]
+java = "21"

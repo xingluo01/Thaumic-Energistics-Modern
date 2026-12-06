@@ -10,15 +10,15 @@ navigation:
 
 ## The Vis Connection Card
 
-The card is a key, not a switch. Sneak-use it on a vis interface whose end is set to output and wired to the network; from then on a page draws vis from that spot, spending only what it is short of.
+The card is a key, not a switch. Sneak-use it on a vis interface whose end is set to output and wired to the network; from then on the machine tops the wand up from that spot only, leaving the network's vis alone.
 
-Unbound, it draws nothing. Without a vis interface, a vis storage cell in the network fills in.
+Unbound, it draws nothing, and the machine will not idle just to keep the wand charged. Without a usable interface the wand simply runs down; the network is tapped only when a job is settled and the wand is still short.
 
 ## When the Bill Is Paid
 
-Vis is not reserved in advance. The card fills the wand to its own capacity, the cost settles from that, and the rest stays charged for the next job.
+Vis is not reserved in advance. A settled job debits the wand first, and the shortfall is covered by the interface, or by the network when the interface cannot cover it. Only the amount this job needs is drawn, never a full top-up.
 
-If the wand cannot cover the cost, or the vis cannot be drawn, the page waits instead of starting work it cannot pay for. Abandon a job halfway and the crafting cells and what the wand holds return to the network; whatever does not fit drops at the machine's feet.
+A vis-costing pattern will not start at all if there is no wand, if the wand cannot hold a single item of the bill, or if neither the wand nor the network can make up the difference; the ingredients are not placed into the cells either. A bound interface also counts as a source: while it is there the job may start, and if it turns out dry the page waits at full progress without producing or swallowing anything. Zero-vis patterns are exempt and need no wand. Abandon a job halfway and the crafting cells and what the wand holds return to the network; whatever does not fit drops at the machine's feet.
 
 ## Supply
 

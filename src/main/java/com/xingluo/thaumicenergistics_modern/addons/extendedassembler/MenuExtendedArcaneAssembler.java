@@ -109,17 +109,11 @@ public class MenuExtendedArcaneAssembler extends UpgradeableMenu<BlockEntityExte
 
     @Override
     public void broadcastChanges() {
-        page = Math.max(0, Math.min(ExtendedAssemblerSlots.PAGES - 1, page));
+        page = ExtendedAssemblerSlots.clampUnit(page);
         craftProgress = getHost().unitProgress(page);
         gearDiscount = getHost().gearDiscountPercent();
         syncPageState(page);
-        int[] costs = getHost().unitCosts(page);
-        cost0 = costs[0];
-        cost1 = costs[1];
-        cost2 = costs[2];
-        cost3 = costs[3];
-        cost4 = costs[4];
-        cost5 = costs[5];
+        setCostFields(getHost().unitCosts(page));
         standardDetectAndSendChanges();
     }
 
@@ -143,7 +137,7 @@ public class MenuExtendedArcaneAssembler extends UpgradeableMenu<BlockEntityExte
     }
 
     public void setPage(int requested) {
-        page = Math.max(0, Math.min(ExtendedAssemblerSlots.PAGES - 1, requested));
+        page = ExtendedAssemblerSlots.clampUnit(requested);
         showPage();
     }
 
@@ -164,6 +158,24 @@ public class MenuExtendedArcaneAssembler extends UpgradeableMenu<BlockEntityExte
     }
 
     public int getPrimalCost(int index) {
+        return costAt(index);
+    }
+
+    /**
+     * 六要素费用的唯一写入口。GuiSync 只同步标量字段，数组没法直接注解，
+     * 所以字段仍是 6 个；新增/调整要素时只改这一个方法与 {@link #costAt}。
+     */
+    private void setCostFields(int[] costs) {
+        cost0 = costs[0];
+        cost1 = costs[1];
+        cost2 = costs[2];
+        cost3 = costs[3];
+        cost4 = costs[4];
+        cost5 = costs[5];
+    }
+
+    /** 与 {@link #setCostFields} 对称的读入口。 */
+    private int costAt(int index) {
         return switch (index) {
             case 0 -> cost0;
             case 1 -> cost1;
@@ -217,7 +229,7 @@ public class MenuExtendedArcaneAssembler extends UpgradeableMenu<BlockEntityExte
      * 都还是 null，装配室一开界面就 NPE。这里直接从语义表里取，规避构造顺序。</p>
      */
     public void showPage() {
-        page = Math.max(0, Math.min(ExtendedAssemblerSlots.PAGES - 1, page));
+        page = ExtendedAssemblerSlots.clampUnit(page);
         for (int i = 0; i < ExtendedAssemblerSlots.PAGES; i++) {
             boolean enabled = i == page;
             setSlotsEnabled(ExtendedAssemblerSlots.GRID[i], enabled);
@@ -264,7 +276,7 @@ public class MenuExtendedArcaneAssembler extends UpgradeableMenu<BlockEntityExte
 
     @Override
     public int getMaxProgress() {
-        return 100;
+        return ExtendedAssemblerUnit.PROGRESS_MAX;
     }
 
     public Component title() {

@@ -26,18 +26,11 @@ import appeng.api.util.AECableType;
 import appeng.blockentity.grid.AENetworkedInvBlockEntity;
 import appeng.util.inv.AppEngInternalInventory;
 import appeng.util.inv.CombinedInternalInventory;
-import com.beiwu.thaumicenergistics_ce.item.ItemVisConnectionCard;
-import com.beiwu.thaumicenergistics_ce.part.PartVisInterface;
 import com.beiwu.thaumicenergistics_ce.recipe.arcane.TerminalAuraPayment;
 import com.beiwu.thaumicenergistics_ce.recipe.arcane.ThEArcanePattern;
 import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.pattern.ModernArcanePatternDetails;
-import com.leclowndu93150.thaumaturge.api.aspect.TTAspects;
-import com.leclowndu93150.thaumaturge.api.transaction.Transaction;
-import com.leclowndu93150.thaumaturge.content.wands.ItemWand;
-import com.leclowndu93150.thaumaturge.content.wands.WandVisHelper;
 import com.xingluo.thaumicenergistics_modern.ThaumicEnergisticsModern;
 import com.xingluo.thaumicenergistics_modern.addons.visstorage.VisKey;
-import com.xingluo.thaumicenergistics_modern.addons.visstorage.VisKeyType;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -63,11 +56,16 @@ import org.jspecify.annotations.Nullable;
  * 一条链；网络里另放了灵气存储元件时也能顶替。取到的 centivis 先充进法杖，合成完成时再扣掉。</p>
  */
 public class BlockEntityExtendedArcaneAssembler extends AENetworkedInvBlockEntity
-        implements IUpgradeableObject, IGridTickable, ICraftingMachine, IPowerChannelState {
+        implements IUpgradeableObject, IGridTickable, ICraftingMachine, IPowerChannelState,
+        ExtendedAssemblerVisWallet.Host {
 
     public static final ResourceLocation INV_MAIN = ThaumicEnergisticsModern.id("extended_arcane_assembler");
 
     public static final int UNITS = 8;
+    /** 每个并行单元挂的库存数：网格、元始显示、样板、晶体暂存、输出，顺序见构造器。 */
+    private static final int INVENTORIES_PER_UNIT = 5;
+    /** 单元之外的两格：装备栏与法杖槽。 */
+    private static final int EXTRA_INVENTORIES = 2;
     public static final int GEAR_SLOTS = 4;
     /** 加速卡的安装上限；升级栏总格数比它多一格，那一格留给魔力访问卡。 */
     public static final int UPGRADE_SLOTS = 5;
@@ -102,11 +100,12 @@ public class BlockEntityExtendedArcaneAssembler extends AENetworkedInvBlockEntit
     /** 魔力访问卡周期充能计数：每 20 tick 把法杖补到容量上限，与合成状态无关。 */
     private static final int CHARGE_INTERVAL = 20;
 
-    /** 一次周期充能给每个要素的额度：1 Vis，与奥术合成终端每 tick 的涓流同量级。 */
-    private static final int TRICKLE_CENTIVIS = ExtendedAssemblerVis.CENTIVIS_PER_VIS;
     private int chargeTick;
 
     private final int[] payCooldown = new int[UNITS];
+
+    /** 法杖钱包：容量判定、两条 Vis 来源、刻度换算与逐要素结算。宿主管编排，钱包管账。 */
+    private final ExtendedAssemblerVisWallet wallet = new ExtendedAssemblerVisWallet(this);
 
     private boolean isPowered;
     /** 刚被 tick 管理器唤醒：下一次回调的 ticksSinceLastCall 要按 1 处理（同 AE2 分子装配室）。 */
@@ -132,7 +131,7 @@ public class BlockEntityExtendedArcaneAssembler extends AENetworkedInvBlockEntit
                 ExtendedAssemblerAddon.BLOCK_ITEM.get(), TOTAL_UPGRADE_SLOTS, this::onUpgradeChanged);
         this.actionSource = appeng.api.networking.security.IActionSource.ofMachine(this);
 
-        InternalInventory[] all = new InternalInventory[UNITS * 5 + 2];
+        InternalInventory[] all = new InternalInventory[UNITS * INVENTORIES_PER_UNIT + EXTRA_INVENTORIES];
         int index = 0;
         for (ExtendedAssemblerUnit unit : units) {
             all[index++] = unit.grid();
@@ -153,7 +152,7 @@ public class BlockEntityExtendedArcaneAssembler extends AENetworkedInvBlockEntit
     }
 
     public ExtendedAssemblerUnit unit(int index) {
-        return units[Math.max(0, Math.min(UNITS - 1, index))];
+        return units[ExtendedAssemblerSlots.clampUnit(index)];
     }
 
     /** 单元在数组里的下标，用来索引按页划分的冷却表。 */
@@ -223,16 +222,10 @@ public class BlockEntityExtendedArcaneAssembler extends AENetworkedInvBlockEntit
                 continue;
             }
             refreshCosts(unit);
-            // 收单时只确认「最后一笔法杖付得出」。整单 Vis 不预占：成品到点时补差额并结算一次，
-            // 八页共用一个法杖也不会一进门就被某一页锁住。
-            // 但三种来源都取不到时这单永远付不出来，直接拒收，免得占着页不放：
-            // 杖里的存量、卡绑的 Vis 接口、网络里的灵气存储，各自独立。
-            boolean needsVis = ExtendedAssemblerVis.total(unit.costs()) > 0;
-            boolean payable = wandCanHold(unit)
-                    && (hasVisCard()
-                            || wandCovers(wandInv.getStackInSlot(0), unit.costs())
-                            || networkHasVis(ExtendedAssemblerVis.total(unit.costs())));
-            if (needsVis && !payable) {
+            // 收单前按当前法杖、魔力中继接口与网络灵气判一次「付不付得起」。付不起直接拒收，
+            // 不把材料铺进格子再卡在满进度。零 Vis 配方照样收。
+            int[] unitCosts = unit.costs();
+            if (!wallet.canStart(unitCosts)) {
                 unit.clearGrid();
                 unit.resetPlan();
                 continue;
@@ -275,7 +268,8 @@ public class BlockEntityExtendedArcaneAssembler extends AENetworkedInvBlockEntit
 
     // -- 网络 Vis 与法杖缓冲 ------------------------------------------
 
-    private @Nullable MEStorage networkStorage() {
+    @Override
+    public @Nullable MEStorage networkStorage() {
         IGridNode node = getMainNode().getNode();
         if (node == null) {
             return null;
@@ -284,23 +278,26 @@ public class BlockEntityExtendedArcaneAssembler extends AENetworkedInvBlockEntit
         return storage == null ? null : storage.getInventory();
     }
 
-    /**
-     * 法杖是否装得下本次六项费用：只看容量，不看网络里有没有 Vis、也不看魔力访问卡。
-     *
-     * <p>容量不够时这单永远付不出来，收单时就该拒绝；至于 Vis 够不够，留给运行中按需补。
-     */
-    private boolean wandCanHold(ExtendedAssemblerUnit unit) {
-        ItemStack wand = wandInv.getStackInSlot(0);
-        if (wand.isEmpty() || !(wand.getItem() instanceof ItemWand)) {
-            return false;
-        }
-        int max = WandVisHelper.getMaxVis(wand);
-        for (int cost : unit.costs()) {
-            if (cost > max) {
-                return false;
-            }
-        }
-        return true;
+    // -- 钱包所需的宿主面 --------------------------------------------
+
+    @Override
+    public net.minecraft.world.level.Level level() {
+        return getLevel();
+    }
+
+    @Override
+    public ItemStack visCard() {
+        return TerminalAuraPayment.visCard(this);
+    }
+
+    @Override
+    public appeng.api.networking.security.IActionSource actionSource() {
+        return actionSource;
+    }
+
+    @Override
+    public void wandChanged() {
+        saveChanges();
     }
 
     /**
@@ -318,224 +315,6 @@ public class BlockEntityExtendedArcaneAssembler extends AENetworkedInvBlockEntit
         return TerminalAuraPayment.visConnectionInstalled(this);
     }
 
-    /**
-     * 周期充能：与合成状态无关，只要法杖没满且有来源就补。
-     *
-     * <p>两条来源各自判定：卡在且绑到输出端接口时走 Vis 接口，网络灵气存储任何时候都走。
-     * 合成中的页仍会在 {@code complete} 里做一次同样的检查（幂等）。</p>
-     */
-    private void chargeWandPeriodically() {
-        ItemStack wand = wandInv.getStackInSlot(0);
-        if (!(wand.getItem() instanceof ItemWand)) {
-            return;
-        }
-        int[] trickle = new int[ExtendedAssemblerVis.PRIMAL_COUNT];
-        // 与奥术合成终端同一量级：每个要素每秒 1 Vis，而不是一次把整根杖灌满。
-        java.util.Arrays.fill(trickle, TRICKLE_CENTIVIS);
-        boolean touched = false;
-        if (hasVisCard() && getLevel() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
-            ItemStack card = TerminalAuraPayment.visCard(this);
-            PartVisInterface source = card.isEmpty()
-                    ? null
-                    : ItemVisConnectionCard.resolve(serverLevel, card);
-            if (source != null && source.isOutput()) {
-                ItemStack charged = drainFromVisInterface(source, wand, trickle);
-                if (charged != null) {
-                    wand = charged;
-                    touched = true;
-                }
-            }
-        }
-        touched |= fillFromNetworkStorage(wand, trickle);
-        if (touched) {
-            wandInv.setItemDirect(0, wand);
-            saveChanges();
-        }
-    }
-
-    /**
-     * 把本页缺的那部分 Vis 充进法杖，两条来源依次尝试。
-     *
-     * <p><b>第一路，也是奥术合成终端那条链：</b>魔力访问卡不是一张「插上就自动从网络扣 Vis」的
-     * 通行证，它是一把<b>钥匙</b>——玩家得先潜行右键一个 Vis 接口部件（接口那一端要设成输出、
-     * 且已连上网络），把卡绑定到那个接口（{@link ItemVisConnectionCard#bind}）。之后
-     * {@code resolve} 才能顺着卡上的维度/坐标/朝向找回接口，再按 centivis 精确抵扣。接口那头用
-     * ME 电能换灵气，这才是终端里「插卡就能充杖」的真实机制。只把卡放进槽里、不绑定接口，
-     * 终端同样充不出任何 Vis。</p>
-     *
-     * <p><b>第二路</b>是本模组自己的灵气存储（{@link VisKey}）：网络里放了灵气存储单元就能用，
-     * <b>与魔力访问卡无关</b>，没插卡也照补。两路是并列来源，不是主辅关系。</p>
-     *
-     * <p>只在「成品到点、准备结算」这一个时机调用（见 {@link #complete}），且只补差额——法杖里
-     * 已经有的不重复抽。两条路都取不到时返回 false，让调用方停在原地等，绝不先开工后欠账。</p>
-     */
-    private boolean ensureWandBuffer(ExtendedAssemblerUnit unit) {
-        // 卡只管 Vis 接口那一路；杖里已有的存量与网络灵气存储都不看卡。
-        if (!wandCanHold(unit)) {
-            return false;
-        }
-        ItemStack wand = wandInv.getStackInSlot(0);
-        if (!(wand.getItem() instanceof ItemWand)) {
-            return false;
-        }
-        int[] costs = unit.costs();
-        boolean touched = false;
-
-        if (hasVisCard() && getLevel() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
-            ItemStack card = TerminalAuraPayment.visCard(this);
-            PartVisInterface source = card.isEmpty()
-                    ? null
-                    : ItemVisConnectionCard.resolve(serverLevel, card);
-            // 接口只在输出端才向网络供 vis（输出端才是从另一端拉料的那一头）。
-            // 绑到输入端时取不到任何 centivis，直接当作没绑定。
-            if (source != null && source.isOutput()) {
-                ItemStack charged = drainFromVisInterface(source, wand, costs);
-                if (charged != null) {
-                    wand = charged;
-                    touched = true;
-                }
-            }
-        }
-        // 接口没补够的部分再由网络灵气兜底；两段都只补到本页账单，不再灌满法杖。
-        touched |= fillFromNetworkStorage(wand, costs);
-
-        // 法杖是普通物品，改完数据组件后要显式写回并落盘。
-        if (touched) {
-            wandInv.setItemDirect(0, wand);
-            saveChanges();
-        }
-        return wandCovers(wand, costs);
-    }
-
-    /**
-     * 照奥术合成终端 {@code TerminalAuraPayment#chargeWand} 的做法向绑定的 Vis 接口取料：
-     * 每个要素只补到 {@code caps} 与本杖剩余容量里更小的那个，全程包在一个 {@link Transaction} 里。
-     *
-     * <p>改的是法杖的<b>副本</b>：事务提交成功才把它交回去。接口那头的灵气扣减在未提交时会随
-     * 事务回滚，若这边直接改原杖，一旦提交失败就会白白多出一份 Vis。</p>
-     *
-     * <p>额度由调用方给：结算时给整单账单，空闲涓流时给每要素 1 Vis。以前这里直接补到法杖
-     * 容量上限，插卡那一刻就会一口气抽满六个要素——那才是「元始魔力远超预期」的来源。</p>
-     *
-     * @return 充过气的法杖副本；一个要素都没取到时返回 {@code null}，原杖保持不变
-     */
-    private static @Nullable ItemStack drainFromVisInterface(
-            PartVisInterface source, ItemStack wand, int[] caps) {
-        ItemStack copy = wand.copy();
-        boolean any = false;
-        try (Transaction tx = Transaction.openRoot()) {
-            for (int i = 0; i < ExtendedAssemblerVis.PRIMAL_COUNT; i++) {
-                var aspect = TTAspects.PRIMALS.get(i);
-                int deficit = Math.min(caps[i], WandVisHelper.getMaxVis(copy) - WandVisHelper.getVis(copy, aspect));
-                if (deficit <= 0) {
-                    continue;
-                }
-                int drained = source.drainCentivis(aspect, deficit, tx);
-                if (drained <= 0) {
-                    continue;
-                }
-                WandVisHelper.addRealVis(copy, aspect, drained, true);
-                any = true;
-            }
-            if (any) {
-                tx.commit();
-            }
-        }
-        return any ? copy : null;
-    }
-
-    /**
-     * 从 ME 网络里的灵气存储补差额，同样只补到 {@code caps} 与容量余量里更小的那个。
-     *
-     * <p><b>两个刻度不同</b>：网络条目 1 Vis = 25 个存储单位（{@link VisKeyType#STORAGE_UNITS_PER_VIS}，
-     * 与每字节密度一致）；法杖与 Vis 接口 1 Vis = 100 centivis（神秘使口径）。必须先在法杖口径算出
-     * 要多少，再折成网络单位去抽，回填时按法杖口径加、装不下的再折回网络单位退回。少了这一层换算
-     * 就是四倍充能，账面上看不出，只是网络里的灵气掉得比预期快得多。</p>
-     */
-    private boolean fillFromNetworkStorage(ItemStack wand, int[] caps) {
-        MEStorage storage = networkStorage();
-        if (storage == null) {
-            return false;
-        }
-        boolean any = false;
-        int max = WandVisHelper.getMaxVis(wand);
-        for (int i = 0; i < ExtendedAssemblerVis.PRIMAL_COUNT; i++) {
-            var aspect = TTAspects.PRIMALS.get(i);
-            int deficit = Math.min(caps[i], max - WandVisHelper.getVis(wand, aspect));
-            if (deficit <= 0) {
-                continue;
-            }
-            long want = networkUnitsFor(deficit);
-            long extracted = storage.extract(VisKey.INSTANCE, want, Actionable.MODULATE, actionSource);
-            if (extracted <= 0) {
-                continue;
-            }
-            int leftover = WandVisHelper.addRealVis(wand, aspect, wandCentivisFor(extracted), true);
-            long back = networkUnitsFloor(leftover);
-            if (back > 0) {
-                storage.insert(VisKey.INSTANCE, back, Actionable.MODULATE, actionSource);
-            }
-            any = true;
-        }
-        return any;
-    }
-
-    /**
-     * 法杖口径的 centivis 折成网络灵气单位，向上取整：宁可从网络多抽一个单位，
-     * 也不要在小额账单上永远差几个 centivis 补不齐。
-     */
-    private static long networkUnitsFor(int wandCentivis) {
-        if (wandCentivis <= 0) {
-            return 0;
-        }
-        return ((long) wandCentivis * VisKeyType.STORAGE_UNITS_PER_VIS
-                + ExtendedAssemblerVis.CENTIVIS_PER_VIS - 1) / ExtendedAssemblerVis.CENTIVIS_PER_VIS;
-    }
-
-    /** 网络灵气单位折回法杖口径的 centivis。 */
-    private static int wandCentivisFor(long networkUnits) {
-        return (int) (networkUnits * ExtendedAssemblerVis.CENTIVIS_PER_VIS / VisKeyType.STORAGE_UNITS_PER_VIS);
-    }
-
-    /** 回填时向下取整：多出来的零头留在网络里，绝不凭空造出灵气。 */
-    private static long networkUnitsFloor(int wandCentivis) {
-        if (wandCentivis <= 0) {
-            return 0;
-        }
-        return (long) wandCentivis * VisKeyType.STORAGE_UNITS_PER_VIS / ExtendedAssemblerVis.CENTIVIS_PER_VIS;
-    }
-
-    /**
-     * 法杖是否够付这次账单：<b>逐要素足额</b>。
-     *
-     * <p>法杖的 Vis 分要素存储，Thaumaturge 的 {@code payExact} 也是这个口径。若按合计判定、
-     * 允许欠项从别的要素拆借，等于给本机开了一比一元始互换：同一种原料在终端里要多付晶体，
-     * 在这里却能拿水的存量顶火的账，收费模型会和模组其它地方对不上。</p>
-     */
-    private static boolean wandCovers(ItemStack wand, int[] costs) {
-        if (wand.isEmpty() || !(wand.getItem() instanceof ItemWand)) {
-            return false;
-        }
-        for (int i = 0; i < ExtendedAssemblerVis.PRIMAL_COUNT; i++) {
-            if (WandVisHelper.getVis(wand, TTAspects.PRIMALS.get(i)) < costs[i]) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    /** 从法杖逐要素扣掉这一页的账单；调用前必须已通过 {@link #wandCovers}。 */
-    private static void drainWand(ItemStack wand, int[] costs) {
-        for (int i = 0; i < ExtendedAssemblerVis.PRIMAL_COUNT; i++) {
-            if (costs[i] <= 0) {
-                continue;
-            }
-            var aspect = TTAspects.PRIMALS.get(i);
-            WandVisHelper.storeVis(wand, aspect,
-                    Math.max(0, WandVisHelper.getVis(wand, aspect) - costs[i]));
-        }
-    }
-
     // -- Tick ------------------------------------------------------
 
     @Override
@@ -551,54 +330,13 @@ public class BlockEntityExtendedArcaneAssembler extends AENetworkedInvBlockEntit
     }
 
     /**
-     * 法杖还没满、且确实有地方补 → 需要持续 tick 才能周期充能。
+     * 法杖还没满、且卡绑到了可用的输出端接口 → 需要持续 tick 才能周期充能。
      *
-     * <p>来源两路各自独立：卡绑的 Vis 接口（要卡、要绑在输出端）；网络灵气存储（与卡无关）。
-     * 两路都取不到时不空转，让设备照常睡。</p>
+     * <p>没插卡时<b>不</b>为了充杖保持清醒：网络灵气只在结算、且法杖差额补不上时才用，
+     * 不做常态灌杖。这时设备照常睡，等下一单来了再醒。</p>
      */
     private boolean wantsCharging() {
-        if (!wandHasDeficit()) {
-            return false;
-        }
-        return visInterfaceAvailable() || networkHasVis(1);
-    }
-
-    /** 法杖六个要素里有任何一项没到容量上限。 */
-    private boolean wandHasDeficit() {
-        ItemStack wand = wandInv.getStackInSlot(0);
-        if (!(wand.getItem() instanceof ItemWand)) {
-            return false;
-        }
-        int max = WandVisHelper.getMaxVis(wand);
-        for (var aspect : TTAspects.PRIMALS) {
-            if (WandVisHelper.getVis(wand, aspect) < max) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /** 卡在、且顺着卡能找回一个设成输出端的 Vis 接口。 */
-    private boolean visInterfaceAvailable() {
-        if (!hasVisCard() || !(getLevel() instanceof net.minecraft.server.level.ServerLevel server)) {
-            return false;
-        }
-        ItemStack card = TerminalAuraPayment.visCard(this);
-        if (card.isEmpty()) {
-            return false;
-        }
-        PartVisInterface source = ItemVisConnectionCard.resolve(server, card);
-        return source != null && source.isOutput();
-    }
-
-    /** 网络里的灵气存储够不够付 {@code vis}（法杖口径的 centivis）。 */
-    private boolean networkHasVis(int wandCentivis) {
-        MEStorage storage = networkStorage();
-        if (storage == null) {
-            return false;
-        }
-        long want = networkUnitsFor(wandCentivis);
-        return want > 0 && storage.extract(VisKey.INSTANCE, want, Actionable.SIMULATE, actionSource) >= want;
+        return wallet.hasDeficit() && wallet.hasInterface();
     }
 
     private boolean anyAwake() {
@@ -650,6 +388,17 @@ public class BlockEntityExtendedArcaneAssembler extends AENetworkedInvBlockEntit
                     unit.setAwake(false);
                     continue;
                 }
+                // 刚解码出样板（区块重载、刚插上、供应器单恢复）：按当前法杖与装备重算一次账单。
+                // 少了这一步，costs 还是 0，下面的可付性判定会把要 Vis 的单误当成零 Vis 放行。
+                refreshCosts(unit);
+            }
+
+            // 开工前先确认这一单付不付得起：没有法杖、法杖装不下、且接口与网络都补不上时，
+            // 不拉料、不推进，原地等。零 Vis 配方不受这条限制。
+            if (!wallet.canStart(unit.costs())) {
+                unit.setProgress(0);
+                running = true;
+                continue;
             }
 
             boolean manual = !unit.patternInv().isEmpty();
@@ -679,13 +428,13 @@ public class BlockEntityExtendedArcaneAssembler extends AENetworkedInvBlockEntit
             int cards = Math.min(
                     upgrades.getInstalledUpgrades(appeng.core.definitions.AEItems.SPEED_CARD),
                     SPEED_STEPS.length - 1);
-            // 已经停在 100% 等 Vis 的页不再推进、也不再扣电：否则每 tick 都白发一份 AE。
-            if (unit.progress() < 100) {
-                unit.setProgress(Math.min(100, unit.progress()
+            // 已经停在满进度等 Vis 的页不再推进、也不再扣电：否则每 tick 都白发一份 AE。
+            if (unit.progress() < ExtendedAssemblerUnit.PROGRESS_MAX) {
+                unit.setProgress(Math.min(ExtendedAssemblerUnit.PROGRESS_MAX, unit.progress()
                         + userPower(ticksSinceLastCall, SPEED_STEPS[cards], SPEED_TAXES[cards])));
             }
 
-            if (unit.progress() >= 100) {
+            if (unit.progress() >= ExtendedAssemblerUnit.PROGRESS_MAX) {
                 complete(unit, node);
             }
             running = true;
@@ -695,7 +444,7 @@ public class BlockEntityExtendedArcaneAssembler extends AENetworkedInvBlockEntit
         // 魔力访问卡不跟合成状态绑定：没在跑单时也照样本 Tick 周期把法杖补满。
         if (++chargeTick >= CHARGE_INTERVAL) {
             chargeTick = 0;
-            chargeWandPeriodically();
+            wallet.chargePeriodically();
         }
         // 法杖没充满就不能报 SLEEP：一旦睡过去，周期充能这条路径再也没有回调可挂，
         // 只有下一次收单唤醒时才会补一次——那正是「卡只在设备运作时生效」的由来。
@@ -985,11 +734,12 @@ public class BlockEntityExtendedArcaneAssembler extends AENetworkedInvBlockEntit
         ItemStack wand = wandInv.getStackInSlot(0);
         // 到点了但法杖里的 Vis 不够：先把差额补上，补不上就停在 100% 等，进度不清零、材料不回退。
         // 等的是「网络侧把 Vis 供上来」这种外部条件，机器本身没有做错任何事，不该被当作失败。
-        if (needsVis && !wandCovers(wand, costs)) {
+        if (needsVis && !ExtendedAssemblerVisWallet.covers(wand, costs)) {
             if (payCooldown[unitIndex(unit)] > 0) {
                 return;
             }
-            if (!ensureWandBuffer(unit) || !wandCovers(wandInv.getStackInSlot(0), costs)) {
+            if (!wallet.ensureBuffer(costs)
+                    || !ExtendedAssemblerVisWallet.covers(wandInv.getStackInSlot(0), costs)) {
                 payCooldown[unitIndex(unit)] = PULL_RETRY_TICKS;
                 return;
             }
@@ -1004,7 +754,7 @@ public class BlockEntityExtendedArcaneAssembler extends AENetworkedInvBlockEntit
         }
         // 先确认产物真的出来了再扣款：assemble 返回空时扣掉的 Vis 退不回来。
         if (needsVis) {
-            drainWand(wand, costs);
+            ExtendedAssemblerVisWallet.drain(wand, costs);
             wandInv.setItemDirect(0, wand);
         }
         result.onCraftedBySystem(getLevel());

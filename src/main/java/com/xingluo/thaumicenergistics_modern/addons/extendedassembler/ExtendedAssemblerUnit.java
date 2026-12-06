@@ -29,6 +29,12 @@ public final class ExtendedAssemblerUnit {
     public static final int GRID_SIZE = 9;
     public static final int PRIMAL_COUNT = ExtendedAssemblerVis.PRIMAL_COUNT;
 
+    /** 一页进度的满值。到点结算，与菜单 {@code getMaxProgress()} 同一口径。 */
+    public static final int PROGRESS_MAX = 100;
+
+    /** 单格堆叠上限，按原版物品口径。 */
+    private static final int STACK_LIMIT = 64;
+
     private final AppEngInternalInventory grid;
     private final AppEngInternalInventory primalDisplay;
     private final AppEngInternalInventory patternInv;
@@ -50,11 +56,11 @@ public final class ExtendedAssemblerUnit {
     ExtendedAssemblerUnit(InternalInventoryHost host) {
         this.grid = new AppEngInternalInventory(host, GRID_SIZE, 1);
         // 6 个元始槽是真实槽位，但只作为预估消耗的映射；机器不往里写物品，玩家也不能动。
-        this.primalDisplay = new AppEngInternalInventory(host, PRIMAL_COUNT, 64);
+        this.primalDisplay = new AppEngInternalInventory(host, PRIMAL_COUNT, STACK_LIMIT);
         this.patternInv = new AppEngInternalInventory(host, 1, 1);
-        // 非元始晶体（复合晶体）不能折成 Vis，只能作为物品输入暂存。
-        this.crystalBuffer = new AppEngInternalInventory(host, 9, 64);
-        this.output = new AppEngInternalInventory(host, 1, 64);
+        // 非元始晶体（复合晶体）不能折成 Vis，只能作为物品输入暂存；槽数跟编码网格一致。
+        this.crystalBuffer = new AppEngInternalInventory(host, GRID_SIZE, STACK_LIMIT);
+        this.output = new AppEngInternalInventory(host, 1, STACK_LIMIT);
     }
 
     public AppEngInternalInventory grid() {
