@@ -3,7 +3,9 @@ package com.xingluo.thaumicenergistics_modern.registry;
 import com.xingluo.thaumicenergistics_modern.ThaumicEnergisticsModern;
 import com.xingluo.thaumicenergistics_modern.addons.alchemicalfurnace.AlchemicalFurnaceInterfaceAddon;
 import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.ArcaneEncodingAddon;
+import com.xingluo.thaumicenergistics_modern.addons.crystalsilverwood.CrystalSilverwoodAddon;
 import com.xingluo.thaumicenergistics_modern.addons.extendedassembler.ExtendedAssemblerAddon;
+import com.xingluo.thaumicenergistics_modern.addons.networkscanner.NetworkScannerAddon;
 import com.xingluo.thaumicenergistics_modern.addons.visstorage.VisStorageAddon;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -36,6 +38,15 @@ public final class ModernCreativeTab {
                         output.accept(VisStorageAddon.EXTENDED_VIS_COLLECTOR.get());
                         output.accept(ExtendedAssemblerAddon.BLOCK_ITEM.get());
                         output.accept(AlchemicalFurnaceInterfaceAddon.BLOCK_ITEM.get());
+                        output.accept(NetworkScannerAddon.BLOCK_ITEM.get());
+                        output.accept(CrystalSilverwoodAddon.FAT_SILVERWOOD_LOG_ITEM.get());
+                        output.accept(CrystalSilverwoodAddon.CRYSTAL_SILVERWOOD_LEAVES_ITEM.get());
+                        output.accept(CrystalSilverwoodAddon.CRYSTAL_SILVERWOOD_SAPLING_ITEM.get());
+                        output.accept(CrystalSilverwoodAddon.SILVERWOOD_CRYSTAL_SHARD.get());
+                        output.accept(CrystalSilverwoodAddon.SILVERWOOD_CRYSTAL.get());
+                        output.accept(CrystalSilverwoodAddon.VIS_IMPRINT_TEMPLATE.get());
+                        output.accept(CrystalSilverwoodAddon.VIS_CIRCUIT_BOARD.get());
+                        output.accept(CrystalSilverwoodAddon.VIS_PROCESSOR.get());
                     })
                     .build());
 

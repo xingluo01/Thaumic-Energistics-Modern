@@ -9,16 +9,13 @@
       "item": "minecraft:redstone"
     },
     "d": {
-      "item": "thaumaturge:ingot_thaumium"
-    },
-    "e": {
       "item": "thaumaturge:ingot_brass"
     }
   },
   "pattern": [
     "aba",
     "b b",
-    "ded"
+    "ddd"
   ],
   "result": {
     "count": 1,

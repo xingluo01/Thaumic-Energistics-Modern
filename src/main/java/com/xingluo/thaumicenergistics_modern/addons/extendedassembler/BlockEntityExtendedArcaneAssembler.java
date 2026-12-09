@@ -8,6 +8,7 @@ import appeng.api.implementations.blockentities.ICraftingMachine;
 import appeng.api.implementations.blockentities.PatternContainerGroup;
 import appeng.api.inventories.ISegmentedInventory;
 import appeng.api.inventories.InternalInventory;
+import appeng.api.networking.IGrid;
 import appeng.api.networking.IGridNode;
 import appeng.api.networking.IGridNodeListener;
 import appeng.api.networking.storage.IStorageService;
@@ -288,6 +289,12 @@ public class BlockEntityExtendedArcaneAssembler extends AENetworkedInvBlockEntit
     @Override
     public ItemStack visCard() {
         return TerminalAuraPayment.visCard(this);
+    }
+
+    /** 卡的频率只在这张网里解析；没有网络时按「没有接口」处理，不回退到别的网。 */
+    @Override
+    public @Nullable IGrid grid() {
+        return getMainNode().getGrid();
     }
 
     @Override

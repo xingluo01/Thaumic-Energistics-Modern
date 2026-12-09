@@ -11,7 +11,9 @@ import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.pattern.Moder
 import com.beiwu.thaumicenergistics_ce.recipe.arcane.ThEArcanePattern;
 import java.util.List;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.MenuType;
@@ -139,6 +141,28 @@ public class MenuExtendedArcaneAssembler extends UpgradeableMenu<BlockEntityExte
     public void setPage(int requested) {
         page = ExtendedAssemblerSlots.clampUnit(requested);
         showPage();
+        resyncSlots();
+    }
+
+    /**
+     * 翻页后把槽位内容整份重发一遍。
+     *
+     * <p>非当前页的槽位是禁用状态：{@code AppEngSlot#getItem} 在禁用时返回空，客户端在这种
+     * 状态下收到的槽位包会被 {@code set} 丢掉。禁用期间客户端手里一直是空的，只切页不重发，
+     * 切过去看到的就是一页空格子——「只有第一页看得见」正是这个成因。</p>
+     *
+     * <p>先 {@code broadcastChanges()} 把 {@code page} 字段推给客户端，再发整份内容：
+     * 客户端要先启用新页的槽位，内容才落得进去；两条包同连接有序，顺序不会反。</p>
+     */
+    private void resyncSlots() {
+        if (isClientSide()) {
+            return;
+        }
+        broadcastChanges();
+        if (getPlayer() instanceof ServerPlayer player) {
+            player.connection.send(new ClientboundContainerSetContentPacket(
+                    containerId, incrementStateId(), getItems(), getCarried()));
+        }
     }
 
     public void nextPage() {

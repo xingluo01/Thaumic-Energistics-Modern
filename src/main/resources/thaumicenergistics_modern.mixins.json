@@ -11,7 +11,9 @@
     "EssentiaKeyDisplayNameMixin",
     "EssentiaVisibilityMixin",
     "UpgradesEssentiaCardMixin",
-    "CraftingServiceResearchGateMixin"
+    "CraftingServiceResearchGateMixin",
+    "JadeGridStateMixin",
+    "ItemVisConnectionCardMixin"
   ],
   "client": [
     "ArcaneEncodingUpgradeTooltipMixin",
@@ -19,7 +21,8 @@
     "MEStorageScreenCraftViewAccessor",
     "ScreenEssentiaTerminalGestureMixin",
     "AEBaseScreenEssentiaReleaseMixin",
-    "AEBaseScreenGuideTopicMixin"
+    "AEBaseScreenGuideTopicMixin",
+    "AlchemyProviderTooltipMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -1,0 +1,68 @@
+{
+  "category": "thaumicenergistics_modern:thaumicenergistics_modern",
+  "name": "tc.research_name.NETWORKSCANNER",
+  "parents": [
+    "~thaumicenergistics_ce:occult_monitor",
+    "thaumicenergistics_modern:arcane_encoding_terminal"
+  ],
+  "column": 5,
+  "row": 1,
+  "meta": [
+    "round"
+  ],
+  "icons": [
+    "thaumicenergistics_modern:network_scanner"
+  ],
+  "stages": [
+    {
+      "text": "tc.research_text.NETWORKSCANNER.stage.1",
+      "required_knowledge": [
+        {
+          "type": "theory",
+          "category": "thaumicenergistics_modern:thaumicenergistics_modern",
+          "amount": 1
+        },
+        {
+          "type": "observation",
+          "category": "thaumicenergistics_modern:thaumicenergistics_modern",
+          "amount": 1
+        }
+      ],
+      "craft": [
+        {
+          "items": [
+            "thaumicenergistics_ce:occult_monitor"
+          ],
+          "amount": 1
+        },
+        {
+          "items": [
+            "thaumaturge:thaumometer"
+          ],
+          "amount": 1
+        }
+      ],
+      "recipes": [
+        "thaumicenergistics_modern:network_scanner"
+      ]
+    },
+    {
+      "text": "tc.research_text.NETWORKSCANNER.stage.2"
+    }
+  ],
+  "note_aspects": [
+    {
+      "aspect": "thaumaturge:machina",
+      "amount": 2
+    },
+    {
+      "aspect": "thaumaturge:sensus",
+      "amount": 2
+    },
+    {
+      "aspect": "thaumaturge:cognitio",
+      "amount": 1
+    }
+  ],
+  "complexity": 3
+}

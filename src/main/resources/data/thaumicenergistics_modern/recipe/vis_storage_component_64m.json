@@ -35,22 +35,22 @@
   ],
   "pattern": [
     "aba",
-    "cdc",
-    "aca"
+    "bcb",
+    "ada"
   ],
   "key": {
     "a": {
-      "item": "thaumaturge:morphic_resonator"
+      "item": "ae2:sky_dust"
     },
     "b": {
-      "item": "ae2:calculation_processor"
+      "item": "thaumicenergistics_modern:vis_storage_component_16m"
     },
     "c": {
-      "item": "thaumicenergistics_modern:vis_storage_component_16m"
+      "item": "thaumicenergistics_modern:vis_processor"
     },
     "d": {
       "item": "ae2:quartz_glass"
     }
   },
-  "vis": 700
+  "vis": 30
 }

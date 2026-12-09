@@ -24,13 +24,13 @@
   ],
   "key": {
     "a": {
-      "item": "minecraft:redstone"
+      "item": "ae2:sky_dust"
     },
     "b": {
-      "item": "thaumaturge:amber"
+      "item": "thaumicenergistics_modern:silverwood_crystal"
     },
     "c": {
-      "item": "ae2:logic_processor"
+      "item": "thaumicenergistics_modern:vis_processor"
     }
   },
   "vis": 30

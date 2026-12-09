@@ -5,7 +5,7 @@
     "front_bright": "thaumicenergistics_modern:part/arcane_encoding_terminal/bright",
     "front_medium": "thaumicenergistics_modern:part/arcane_encoding_terminal/medium",
     "front_dark": "thaumicenergistics_modern:part/arcane_encoding_terminal/dark",
-    "front_medium_bright": "thaumicenergistics_modern:part/arcane_encoding_terminal/dark",
+    "front_medium_bright": "ae2:part/monitor_colored",
     "back": "ae2:part/monitor_back",
     "sides": "ae2:part/monitor_sides"
   }

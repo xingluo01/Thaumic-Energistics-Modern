@@ -35,13 +35,22 @@ public class ArcaneEncodingRecipeTransfer
 
     private final IRecipeTransferHandlerHelper helper;
 
-    public ArcaneEncodingRecipeTransfer(IRecipeTransferHandlerHelper helper) {
+    /**
+     * JEI 按<b>菜单实际类</b>索引处理器（注册时 {@code table.put(handler.getContainerClass(), ...)}，
+     * 查找时 {@code table.get(menu.getClass(), ...)}），基类不会命中子类。编码终端拆成
+     * 知识核心与标准两个具体菜单后，就必须一个具体类注册一个实例，写抽象基类等于没注册。
+     */
+    private final Class<? extends MenuArcaneEncodingTerminal> container;
+
+    public ArcaneEncodingRecipeTransfer(
+            IRecipeTransferHandlerHelper helper, Class<? extends MenuArcaneEncodingTerminal> container) {
         this.helper = helper;
+        this.container = container;
     }
 
     @Override
     public Class<? extends MenuArcaneEncodingTerminal> getContainerClass() {
-        return MenuArcaneEncodingTerminal.class;
+        return container;
     }
 
     @Override

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "thaumicenergistics_modern:vis_circuit_board"
+    },
+    {
+      "item": "ae2:silicon"
+    },
+    {
+      "item": "thaumaturge:salis_mundus"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "thaumicenergistics_modern:vis_processor"
+  }
+}

@@ -19,6 +19,62 @@
         "aspect": "thaumaturge:ordo"
       }
     ],
+    "thaumicenergistics_modern:crystal_silverwood_leaves": [
+      {
+        "aspect": "thaumaturge:herba",
+        "amount": 3
+      },
+      {
+        "aspect": "thaumaturge:vitreus",
+        "amount": 2
+      },
+      {
+        "aspect": "thaumaturge:auram",
+        "amount": 1
+      }
+    ],
+    "thaumicenergistics_modern:fat_silverwood_log": [
+      {
+        "aspect": "thaumaturge:herba",
+        "amount": 20
+      },
+      {
+        "aspect": "thaumaturge:auram",
+        "amount": 10
+      },
+      {
+        "aspect": "thaumaturge:vitreus",
+        "amount": 5
+      }
+    ],
+    "thaumicenergistics_modern:silverwood_crystal_shard": [
+      {
+        "aspect": "thaumaturge:vitreus",
+        "amount": 2
+      },
+      {
+        "aspect": "thaumaturge:auram",
+        "amount": 1
+      }
+    ],
+    "thaumicenergistics_modern:vis_circuit_board": [
+      {
+        "aspect": "thaumaturge:instrumentum",
+        "amount": 5
+      },
+      {
+        "aspect": "thaumaturge:fabrico",
+        "amount": 5
+      },
+      {
+        "aspect": "thaumaturge:vitreus",
+        "amount": 5
+      },
+      {
+        "aspect": "thaumaturge:praecantatio",
+        "amount": 3
+      }
+    ],
     "thaumicenergistics_modern:wireless_arcane_encoding_terminal": [
       {
         "amount": 6,

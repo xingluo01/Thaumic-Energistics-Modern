@@ -154,9 +154,9 @@ public final class ExtendedAssemblerSlots {
 
         @Override
         public boolean isRenderDisabled() {
-            // 语义是「底图没有这个槽，请你补画一个」：8 页共用同一坐标，只有当前页补画，
-            // 否则 7 层 20% 透明底纹叠上来，灰显直接糊成一片。
-            return menu.page == page;
+            // AE2 的语义是「返回 true 就别补画这个槽的背景」。8 页共用同一坐标，
+            // 只让当前页补画；非当前页返回 true 跳过，否则 7 层 20% 透明底纹会叠在当前页上。
+            return menu.page != page;
         }
 
         @Override
@@ -194,7 +194,8 @@ public final class ExtendedAssemblerSlots {
 
         @Override
         public boolean isRenderDisabled() {
-            return menu.page == page;
+            // 同 GridSlot：只有当前页补画背景，其余 7 页跳过。
+            return menu.page != page;
         }
 
         @Override

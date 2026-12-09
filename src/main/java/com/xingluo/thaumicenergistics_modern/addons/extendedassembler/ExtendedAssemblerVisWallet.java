@@ -1,10 +1,10 @@
 package com.xingluo.thaumicenergistics_modern.addons.extendedassembler;
 
 import appeng.api.config.Actionable;
+import appeng.api.networking.IGrid;
 import appeng.api.networking.security.IActionSource;
 import appeng.api.storage.MEStorage;
 import appeng.util.inv.AppEngInternalInventory;
-import com.beiwu.thaumicenergistics_ce.item.ItemVisConnectionCard;
 import com.beiwu.thaumicenergistics_ce.part.PartVisInterface;
 import com.leclowndu93150.thaumaturge.api.aspect.TTAspects;
 import com.leclowndu93150.thaumaturge.api.transaction.Transaction;
@@ -43,6 +43,9 @@ final class ExtendedAssemblerVisWallet {
         ItemStack visCard();
 
         @Nullable MEStorage networkStorage();
+
+        /** 读卡这一侧所在的网络：卡的频率只在这张网里找接口，与 AE2 的 P2P 同口径。 */
+        @Nullable IGrid grid();
 
         IActionSource actionSource();
 
@@ -238,6 +241,9 @@ final class ExtendedAssemblerVisWallet {
     /**
      * 顺着魔力访问卡找回 Vis 接口。卡是钥匙：只插卡不绑定接口，取不到任何 centivis。
      * 接口只在输出端才向网络供 vis，绑到输入端时直接当作没绑定。
+     *
+     * <p>卡上记的是频率，按 AE2 的 P2P 口径在本网络里找同频率的输出端（见
+     * {@link VisRelayLookup}），所以中继重放、换位置都不影响这张卡；没有频率的旧卡仍按坐标找。</p>
      */
     private @Nullable PartVisInterface resolveInterface() {
         if (!host.hasVisCard() || !(host.level() instanceof net.minecraft.server.level.ServerLevel server)) {
@@ -247,7 +253,11 @@ final class ExtendedAssemblerVisWallet {
         if (card.isEmpty()) {
             return null;
         }
-        PartVisInterface source = ItemVisConnectionCard.resolve(server, card);
+        IGrid grid = host.grid();
+        if (grid == null) {
+            return null;
+        }
+        PartVisInterface source = VisRelayLookup.resolve(grid, server, card);
         return source != null && source.isOutput() ? source : null;
     }
 

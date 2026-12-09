@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "axis=y,stage=0": { "model": "thaumicenergistics_modern:block/fat_silverwood_log_stage0" },
+    "axis=y,stage=1": { "model": "thaumicenergistics_modern:block/fat_silverwood_log_stage1" },
+    "axis=y,stage=2": { "model": "thaumicenergistics_modern:block/fat_silverwood_log_stage2" },
+    "axis=y,stage=3": { "model": "thaumicenergistics_modern:block/fat_silverwood_log_stage3" },
+    "axis=y,stage=4": { "model": "thaumicenergistics_modern:block/fat_silverwood_log_stage4" },
+    "axis=x,stage=0": { "model": "thaumicenergistics_modern:block/fat_silverwood_log_stage0", "x": 90, "y": 90 },
+    "axis=x,stage=1": { "model": "thaumicenergistics_modern:block/fat_silverwood_log_stage1", "x": 90, "y": 90 },
+    "axis=x,stage=2": { "model": "thaumicenergistics_modern:block/fat_silverwood_log_stage2", "x": 90, "y": 90 },
+    "axis=x,stage=3": { "model": "thaumicenergistics_modern:block/fat_silverwood_log_stage3", "x": 90, "y": 90 },
+    "axis=x,stage=4": { "model": "thaumicenergistics_modern:block/fat_silverwood_log_stage4", "x": 90, "y": 90 },
+    "axis=z,stage=0": { "model": "thaumicenergistics_modern:block/fat_silverwood_log_stage0", "x": 90 },
+    "axis=z,stage=1": { "model": "thaumicenergistics_modern:block/fat_silverwood_log_stage1", "x": 90 },
+    "axis=z,stage=2": { "model": "thaumicenergistics_modern:block/fat_silverwood_log_stage2", "x": 90 },
+    "axis=z,stage=3": { "model": "thaumicenergistics_modern:block/fat_silverwood_log_stage3", "x": 90 },
+    "axis=z,stage=4": { "model": "thaumicenergistics_modern:block/fat_silverwood_log_stage4", "x": 90 }
+  }
+}

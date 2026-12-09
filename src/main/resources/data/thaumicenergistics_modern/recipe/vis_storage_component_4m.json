@@ -35,22 +35,22 @@
   ],
   "pattern": [
     "aba",
-    "cdc",
-    "aca"
+    "bcb",
+    "ada"
   ],
   "key": {
     "a": {
-      "item": "thaumaturge:vis_battery"
+      "item": "ae2:sky_dust"
     },
     "b": {
-      "item": "ae2:calculation_processor"
+      "item": "thaumicenergistics_modern:vis_storage_component_1m"
     },
     "c": {
-      "item": "thaumicenergistics_modern:vis_storage_component_1m"
+      "item": "thaumicenergistics_modern:vis_processor"
     },
     "d": {
       "item": "ae2:quartz_glass"
     }
   },
-  "vis": 500
+  "vis": 30
 }

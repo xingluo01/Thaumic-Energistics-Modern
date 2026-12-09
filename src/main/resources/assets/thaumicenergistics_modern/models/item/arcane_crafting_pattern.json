@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "thaumicenergistics_ce:item/arcane_pattern"
+    "layer0": "thaumicenergistics_modern:item/arcane_crafting_pattern"
   }
 }

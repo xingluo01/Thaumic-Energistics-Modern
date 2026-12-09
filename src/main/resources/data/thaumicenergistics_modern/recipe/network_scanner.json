@@ -1,0 +1,42 @@
+{
+  "type": "thaumaturge:arcane_workbench_shapeless",
+  "research": {
+    "entry": "thaumicenergistics_modern:network_scanner"
+  },
+  "result": {
+    "id": "thaumicenergistics_modern:network_scanner",
+    "count": 1
+  },
+  "crystals": [
+    {
+      "aspect": "thaumaturge:aer"
+    },
+    {
+      "aspect": "thaumaturge:ordo"
+    }
+  ],
+  "ingredients": [
+    {
+      "item": "thaumicenergistics_ce:occult_monitor"
+    },
+    {
+      "item": "thaumaturge:thaumometer"
+    },
+    {
+      "item": "thaumaturge:ingot_thaumium"
+    },
+    {
+      "item": "thaumaturge:ingot_thaumium"
+    },
+    {
+      "item": "thaumicenergistics_ce:mystic_processor"
+    },
+    {
+      "item": "ae2:quartz_glass"
+    },
+    {
+      "item": "ae2:quartz_glass"
+    }
+  ],
+  "vis": 100
+}

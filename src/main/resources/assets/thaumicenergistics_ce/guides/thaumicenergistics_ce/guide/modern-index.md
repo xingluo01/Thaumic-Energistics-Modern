@@ -17,5 +17,6 @@ An add-on to Thaumic Energistics CE. It adds an arcane encoding terminal, an eig
 - [Vis and Aura Parts](vis-aura.md) - emitter, collector, receiver.
 - [Extended Vis Parts](vis-aura-extended.md) - four times the speed, nine chunks of reach.
 - [Ancient Alchemical Furnace Interface](alchemical-furnace-interface.md) - feed the furnace from a pattern provider and return its essentia through a nozzle bus.
+- [Network Scanner](network-scanner.md) - let the network read its own stock into your notes.
 
 <SubPages />

@@ -1,6 +1,7 @@
 package com.xingluo.thaumicenergistics_modern.integration.jei;
 
 import com.xingluo.thaumicenergistics_modern.ThaumicEnergisticsModern;
+import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.menu.MenuArcaneEncodingTerminal;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.registration.IRecipeTransferRegistration;
@@ -44,23 +45,24 @@ public final class ArcaneEncodingJeiPlugin implements IModPlugin {
         // 注册带自带配方类型的处理器，而不是只给 IRecipeTransferInfo。
         // info 会被 JEI 的 BasicRecipeTransferHandler 包起来：它假定槽位一一对应，
         // 12 对 9 时会拒绝转移。
-        // 一个配方类型一个处理器就能服务有线和无线终端，分开注册只会互相替换。
-        registration.addRecipeTransferHandler(
-                new ArcaneEncodingRecipeTransfer(registration.getTransferHelper()),
-                ArcaneJeiRecipeType.arcane());
+        // JEI 按菜单实际类查处理器，编码终端的两个具体菜单要各注册一个实例；
+        // 只写抽象基类的话，按钮在任何一个形态上都不会出现。
+        var helper = registration.getTransferHelper();
+        for (var container : MenuArcaneEncodingTerminal.CONCRETE_TYPES) {
+            registration.addRecipeTransferHandler(
+                    new ArcaneEncodingRecipeTransfer(helper, container), ArcaneJeiRecipeType.arcane());
+        }
 
         // 世界盐是特殊合成配方（没有配料表），既不在奥术配方类型里，也走不了普通的配料转移。
         // 两个终端的九宫格都能摆它，所以按容器类各挂一个处理器；配方类型用 JEI 的原版合成。
-        var helper = registration.getTransferHelper();
         registration.addRecipeTransferHandler(
                 new SalisMundusRecipeTransfer(
                         helper, com.beiwu.thaumicenergistics_ce.menu.MenuArcaneCraftingTerminal.class),
                 mezz.jei.api.constants.RecipeTypes.CRAFTING);
-        registration.addRecipeTransferHandler(
-                new SalisMundusRecipeTransfer(
-                        helper,
-                        com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.menu
-                                .MenuArcaneEncodingTerminal.class),
-                mezz.jei.api.constants.RecipeTypes.CRAFTING);
+        for (var container : MenuArcaneEncodingTerminal.CONCRETE_TYPES) {
+            registration.addRecipeTransferHandler(
+                    new SalisMundusRecipeTransfer(helper, container),
+                    mezz.jei.api.constants.RecipeTypes.CRAFTING);
+        }
     }
 }

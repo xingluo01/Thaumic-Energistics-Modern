@@ -23,8 +23,11 @@ import net.minecraft.world.item.ItemStack;
  *
  * <p>每格带的是<b>候选表</b>而不是单个栈：配方用标签（如 {@code #vis_crystals}）时，标签里哪种
  * 水晶都合规，由服务端按实际存量挑一种能拿到的；标签外的固定格候选只有一个，组件因此被钉死。</p>
+ *
+ * <p>{@code craftMissing} 是 Ctrl 的语义：填完仍空着的格子照 AE2 同名包的做法向合成服务下单，
+ * 而不是只标红让玩家自己再点一次。</p>
  */
-public record ArcaneGridFillPayload(int containerId, List<List<ItemStack>> cells)
+public record ArcaneGridFillPayload(int containerId, List<List<ItemStack>> cells, boolean craftMissing)
         implements CustomPacketPayload {
 
     public static final Type<ArcaneGridFillPayload> TYPE = new Type<>(
@@ -32,10 +35,10 @@ public record ArcaneGridFillPayload(int containerId, List<List<ItemStack>> cells
 
     public static final StreamCodec<RegistryFriendlyByteBuf, ArcaneGridFillPayload> CODEC =
             StreamCodec.composite(
-                    ByteBufCodecs.VAR_INT,
-                    ArcaneGridFillPayload::containerId,
+                    ByteBufCodecs.VAR_INT, ArcaneGridFillPayload::containerId,
                     ItemStack.OPTIONAL_STREAM_CODEC.apply(ByteBufCodecs.list()).apply(ByteBufCodecs.list()),
                     ArcaneGridFillPayload::cells,
+                    ByteBufCodecs.BOOL, ArcaneGridFillPayload::craftMissing,
                     ArcaneGridFillPayload::new);
 
     @Override
@@ -45,7 +48,7 @@ public record ArcaneGridFillPayload(int containerId, List<List<ItemStack>> cells
 
     public void handle(Player player) {
         if (player.containerMenu instanceof MenuArcaneCraftingTerminal menu && menu.containerId == containerId) {
-            ArcaneGridFiller.fill(menu, player, cells);
+            ArcaneGridFiller.fill(menu, player, cells, craftMissing);
         }
     }
 }

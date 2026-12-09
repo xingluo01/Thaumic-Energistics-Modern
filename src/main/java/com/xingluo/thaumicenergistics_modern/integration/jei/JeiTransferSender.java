@@ -27,12 +27,19 @@ public final class JeiTransferSender {
      * @param cells 逐格候选表，顺序即网格顺序
      */
     public static void send(AbstractContainerMenu menu, List<List<ItemStack>> cells) {
+        send(menu, cells, false);
+    }
+
+    /**
+     * @param craftMissing 只在实料网格上有效：Ctrl 语义，填完仍空着的格子向合成服务下单
+     */
+    public static void send(AbstractContainerMenu menu, List<List<ItemStack>> cells, boolean craftMissing) {
         if (menu instanceof MenuArcaneEncodingTerminal encoding) {
             PacketDistributor.sendToServer(new ArcaneEncodingFillPayload(encoding.containerId, cells));
             return;
         }
         if (menu instanceof MEStorageMenu storage) {
-            PacketDistributor.sendToServer(new ArcaneGridFillPayload(storage.containerId, cells));
+            PacketDistributor.sendToServer(new ArcaneGridFillPayload(storage.containerId, cells, craftMissing));
         }
     }
 }

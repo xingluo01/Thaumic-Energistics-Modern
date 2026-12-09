@@ -1,5 +1,6 @@
 package com.xingluo.thaumicenergistics_modern.addons.extendedassembler;
 
+import appeng.api.crafting.IPatternDetails;
 import appeng.api.crafting.PatternDetailsHelper;
 import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.AEKey;
@@ -8,7 +9,6 @@ import appeng.api.stacks.KeyCounter;
 import appeng.util.inv.AppEngInternalInventory;
 import appeng.util.inv.InternalInventoryHost;
 import com.xingluo.thaumicenergistics_modern.addons.arcaneencoding.pattern.ModernArcanePatternDetails;
-import com.beiwu.thaumicenergistics_ce.recipe.arcane.ThEArcanePattern;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.Direction;
@@ -179,40 +179,39 @@ public final class ExtendedAssemblerUnit {
     /** 供应器推来一份任务：把输入铺进 9 格，其余非元始晶体进暂存。 */
     public boolean fillGrid(KeyCounter[] table, ModernArcanePatternDetails details, Level level) {
         clearGrid();
-        ThEArcanePattern pattern = details.pattern();
-        int inputIndex = 0;
+        // 以合成格为准：逐格问样板「这一格要什么」，再按 key 去交来的计数器里找。
+        // 不能按下标把 table[i] 与第 i 个非空格配对——计数器是「每个输入一份」，同一样板里
+        // 多个格位用同一种原料时，材料会分散在多份计数器里，顺序也不保证与格位一致，
+        // 按下标配对就会把材料铺到别的格子上。
         for (int cell = 0; cell < GRID_SIZE; cell++) {
-            // 输入序号与详情类建输入的循环同一份判定：样板给出输入才算一格，标签格无成员时不占号。
-            if (details.inputForCell(cell) == null) {
+            IPatternDetails.IInput input = details.inputForCell(cell);
+            if (input == null) {
                 continue;
             }
-            if (inputIndex >= table.length) {
-                clearGrid();
-                return false;
-            }
-            long multiplier = Math.max(1, details.getInputs()[inputIndex].getMultiplier());
             // 与 AE2 的 fillCraftingGrid 同序：样板里声明的主候选（可能是流体或源质）优先，
-            // 凑得齐整份就摆它；否则回退到 CPU 交来的原物品。格子里摆什么就画什么。
-            ItemStack placed = takePrimary(table[inputIndex], details.slotInput(cell));
+            // 凑得齐整份就摆它；否则回退到交来的原物品。格子里摆什么就画什么。
+            ItemStack placed = takePrimary(table, details.slotInput(cell));
             if (placed == null) {
-                placed = take(table[inputIndex], (int) Math.min(multiplier, 64));
+                placed = takeAnyOf(table, input, details.pattern().cellChoices(cell), level,
+                        Math.max(1, input.getMultiplier()));
             }
             if (placed == null || placed.isEmpty()) {
                 clearGrid();
                 return false;
             }
             grid.setItemDirect(cell, placed);
-            inputIndex++;
         }
-        for (; inputIndex < table.length; inputIndex++) {
-            ItemStack placed = take(table[inputIndex], 64);
-            if (placed.isEmpty()) {
-                clearGrid();
-                return false;
-            }
-            if (!crystalBuffer.addItems(placed).isEmpty()) {
-                clearGrid();
-                return false;
+        // 剩下的（非元始晶体、同 key 的余量）全部进暂存：收单前必须安置好，留在计数器里等于丢材料。
+        for (KeyCounter counter : table) {
+            while (true) {
+                ItemStack placed = take(counter, STACK_LIMIT);
+                if (placed.isEmpty()) {
+                    break;
+                }
+                if (!crystalBuffer.addItems(placed).isEmpty()) {
+                    clearGrid();
+                    return false;
+                }
             }
         }
         this.plan = details;
@@ -225,29 +224,84 @@ public final class ExtendedAssemblerUnit {
     /**
      * 取一份主候选：物品直接转堆，流体与源质按样板里写的数量整份包装。
      *
-     * @return 摆进格子的那一件；计数器里不够整份时返回 {@code null}（由调用方回退到原物品）
+     * <p>按 key 在整张表里找，不认下标：同一个 key 可能被 CPU 记在任何一份计数器里。</p>
+     *
+     * @return 摆进格子的那一件；表里凑不齐整份时返回 {@code null}（由调用方回退到原物品）
      */
-    private static @Nullable ItemStack takePrimary(KeyCounter counter, @Nullable GenericStack primary) {
+    private static @Nullable ItemStack takePrimary(KeyCounter[] table, @Nullable GenericStack primary) {
         if (primary == null) {
             return null;
         }
         AEKey key = primary.what();
         long need = Math.max(1, primary.amount());
-        if (counter.get(key) < need) {
-            return null;
-        }
         if (key instanceof AEItemKey itemKey) {
-            ItemStack stack = itemKey.toStack((int) Math.min(need, 64));
-            counter.remove(key, stack.getCount());
-            return stack;
+            for (KeyCounter counter : table) {
+                if (counter.get(key) < need) {
+                    continue;
+                }
+                ItemStack stack = itemKey.toStack((int) Math.min(need, STACK_LIMIT));
+                counter.remove(key, stack.getCount());
+                return stack;
+            }
+            return null;
         }
         ItemStack wrapped = AssemblerSubstitution.wrap(key, need);
         if (wrapped == null || wrapped.isEmpty()) {
             return null;
         }
-        counter.remove(key, need);
-        return wrapped;
+        for (KeyCounter counter : table) {
+            if (counter.get(key) < need) {
+                continue;
+            }
+            counter.remove(key, need);
+            return wrapped;
+        }
+        return null;
     }
+
+    /**
+     * 从交来的计数器里取一件「这一格认」的物品。
+     *
+     * <p>判的是 key 而不是下标：样板同一格可能给多个候选（标签格），CPU 会把命中的那个
+     * 放在任意一份计数器里，只有按 {@link IPatternDetails.IInput#isValid} 判才认得全。</p>
+     *
+     * <p>先按这一格自己声明的候选挑（{@code preferred}），命中不了才放开到「任意合法候选」：
+     * 标签格与具体物品格相邻时，先挑声明物才不会把具体物品抢走、逼后一格去用别的成员。</p>
+     */
+    private static ItemStack takeAnyOf(KeyCounter[] table, IPatternDetails.IInput input,
+            List<ItemStack> preferred, Level level, long wanted) {
+        for (ItemStack option : preferred) {
+            AEItemKey key = AEItemKey.of(option);
+            if (key == null) {
+                continue;
+            }
+            for (KeyCounter counter : table) {
+                long available = counter.get(key);
+                if (available < 1) {
+                    continue;
+                }
+                ItemStack stack = key.toStack((int) Math.min(available, wanted));
+                counter.remove(key, stack.getCount());
+                return stack;
+            }
+        }
+        for (KeyCounter counter : table) {
+            for (var entry : counter) {
+                AEKey key = entry.getKey();
+                if (entry.getLongValue() <= 0 || !(key instanceof AEItemKey itemKey)) {
+                    continue;
+                }
+                if (!input.isValid(key, level)) {
+                    continue;
+                }
+                ItemStack stack = itemKey.toStack((int) Math.min(entry.getLongValue(), wanted));
+                counter.remove(key, stack.getCount());
+                return stack;
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
 
     /**
      * 从推来的计数器取一件物品候选。

@@ -1,0 +1,90 @@
+{
+  "category": "thaumicenergistics_modern:thaumicenergistics_modern",
+  "name": "tc.research_name.CRYSTALSILVERWOOD",
+  "parents": [
+    "~thaumaturge:base_auromancy"
+  ],
+  "column": -5,
+  "row": 5,
+  "meta": [
+    "round"
+  ],
+  "icons": [
+    "thaumicenergistics_modern:crystal_silverwood_sapling",
+    "thaumicenergistics_modern:silverwood_crystal"
+  ],
+  "stages": [
+    {
+      "text": "tc.research_text.CRYSTALSILVERWOOD.stage.1",
+      "recipes": [
+        "thaumicenergistics_modern:crystal_silverwood_sapling",
+        "thaumicenergistics_modern:silverwood_crystal_from_shards"
+      ],
+      "knowledge": [
+        {
+          "type": "observation",
+          "category": "thaumicenergistics_modern:thaumicenergistics_modern",
+          "amount": 1
+        }
+      ],
+      "required_knowledge": [
+        {
+          "type": "theory",
+          "category": "thaumicenergistics_modern:thaumicenergistics_modern",
+          "amount": 1
+        },
+        {
+          "type": "observation",
+          "category": "thaumicenergistics_modern:thaumicenergistics_modern",
+          "amount": 1
+        }
+      ],
+      "craft": [
+        {
+          "items": [
+            "thaumaturge:sapling_silverwood"
+          ],
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "text": "tc.research_text.CRYSTALSILVERWOOD.stage.2",
+      "recipes": [
+        "thaumicenergistics_modern:vis_imprint_template",
+        "thaumicenergistics_modern:vis_circuit_board",
+        "thaumicenergistics_modern:vis_processor"
+      ],
+      "knowledge": [
+        {
+          "type": "observation",
+          "category": "thaumicenergistics_modern:thaumicenergistics_modern",
+          "amount": 1
+        }
+      ],
+      "craft": [
+        {
+          "items": [
+            "thaumicenergistics_modern:silverwood_crystal"
+          ],
+          "amount": 1
+        }
+      ]
+    }
+  ],
+  "note_aspects": [
+    {
+      "aspect": "thaumaturge:herba",
+      "amount": 2
+    },
+    {
+      "aspect": "thaumaturge:auram",
+      "amount": 2
+    },
+    {
+      "aspect": "thaumaturge:praecantatio",
+      "amount": 1
+    }
+  ],
+  "complexity": 2
+}

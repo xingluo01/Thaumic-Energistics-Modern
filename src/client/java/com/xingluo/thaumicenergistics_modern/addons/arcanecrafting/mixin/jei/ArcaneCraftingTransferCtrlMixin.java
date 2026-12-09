@@ -12,7 +12,6 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
@@ -20,14 +19,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  *
  * <p>上游 2.7.6.5 的转移处理器先给九宫每格挑一个模板：有存量或可合成的格子能过，两者都没有的进
  * {@code missingCells}；只要 {@code missingCells} 非空就直接返回 {@code createUserErrorForMissingSlots}，
- * <b>按住 Ctrl 也一样拒绝</b>，玩家因此连「先把拿得到的八格填上」都做不到。旧版本仓的注入是在这两个
- * 报错出口放行：Ctrl 时照填能填的格、再补晶体槽，缺的留空自己补。</p>
+ * <b>按住 Ctrl 也一样拒绝</b>，玩家因此连「先把拿得到的八格填上」都做不到。这里在这两个报错出口放行：
+ * Ctrl 时照填能填的格、缺的交给服务端下单、再补晶体槽。</p>
  *
- * <p>这里只回复这一条语义，不动上游新加的东西：模板按存量挑选、可合成格子的蓝色提示、
- * {@code craftMissing} 让服务端真去下单，都保持上游原样；非 Ctrl 时同样保持上游原样。
- * 填充走 {@link JeiTransferSender}：一格里带的是 {@link JeiTransferCells} 给出的候选表，
+ * <p>填充走 {@link JeiTransferSender}：一格里带的是 {@link JeiTransferCells} 给出的候选表，
  * 由服务端按物品 + 组件比对取料，{@code Ingredient} 只看物品会把组件钉死的格子（元始魔力那类水晶）
  * 抹成同一种。</p>
+ *
+ * <p>提示样式另起一层：上游 {@code CraftableIngredients} 只有纯色高亮，这里在
+ * {@link #modern$ae2StyleShortfallHint} 里换成 {@link ArcaneTransferHint}，与 AE2 自家的缺料读数同款。</p>
  */
 @Mixin(value = ArcaneCraftingRecipeTransfer.class, remap = false)
 public abstract class ArcaneCraftingTransferCtrlMixin {
@@ -108,7 +108,7 @@ public abstract class ArcaneCraftingTransferCtrlMixin {
             Player player,
             boolean maxTransfer,
             boolean doTransfer,
-            CallbackInfo ci) {
+            CallbackInfoReturnable<IRecipeTransferError> cir) {
         if (!doTransfer || !Screen.hasControlDown()) {
             return;
         }
@@ -121,8 +121,34 @@ public abstract class ArcaneCraftingTransferCtrlMixin {
     }
 
     /**
-     * Ctrl 按下时照 AE2 的同名语义先填能填的九宫（缺的留空，不拦），再走上游的晶体槽补货；
-     * 不按 Ctrl 则什么都不做，让上游照常返回缺料错误。
+     * 上游「可合成但还没下单」的纯色提示，换成与 AE2 同款的逐格着色与缺料计数。
+     *
+     * <p>上游那个 {@code CraftableIngredients} 是 TECE 的包内类型，这里不能直接引用，
+     * 只按类名判定：只要返回的是它，就换成 {@link ArcaneTransferHint}。</p>
+     */
+    @Inject(method = TRANSFER, at = @At("RETURN"), cancellable = true, remap = false)
+    private void modern$ae2StyleShortfallHint(
+            MenuArcaneCraftingTerminal menu,
+            RecipeHolder<?> recipe,
+            IRecipeSlotsView display,
+            Player player,
+            boolean maxTransfer,
+            boolean doTransfer,
+            CallbackInfoReturnable<IRecipeTransferError> cir) {
+        IRecipeTransferError returned = cir.getReturnValue();
+        if (returned != null
+                && returned.getClass().getName().endsWith("ArcaneCraftingRecipeTransfer$CraftableIngredients")) {
+            cir.setReturnValue(ArcaneTransferHint.of(menu, recipe, display, Screen.hasControlDown()));
+        }
+    }
+
+    /**
+     * Ctrl 按下时照 AE2 的同名语义先填能填的九宫（缺的留空，不拦），缺的格子由服务端下单、
+     * 再走上游的晶体槽补货；不按 Ctrl 则什么都不做，让上游照常返回缺料错误。
+     *
+     * <p>「只是预览」的那次调用（{@code doTransfer=false}，JEI 用来画按钮）返回
+     * {@link ArcaneTransferHint}：这样按着 Ctrl 悬停时看到的是 AE2 那套逐格着色与缺料计数，
+     * 而不是一块纯色。真正点击时（{@code doTransfer=true}）才发货。</p>
      */
     private static void modern$allowWhenCtrl(
             MenuArcaneCraftingTerminal menu,
@@ -134,14 +160,17 @@ public abstract class ArcaneCraftingTransferCtrlMixin {
         if (!Screen.hasControlDown()) {
             return;
         }
-        if (doTransfer) {
-            JeiTransferSender.send(menu, JeiTransferCells.candidates(recipe, display, GRID_SIZE));
-            String recipeId = recipe.id().toString();
-            if (maxTransfer) {
-                menu.fillRecipeMax(recipeId);
-            } else {
-                menu.fillRecipeCrystals(recipeId);
-            }
+        if (!doTransfer) {
+            cir.setReturnValue(ArcaneTransferHint.of(menu, recipe, display, true));
+            cir.cancel();
+            return;
+        }
+        JeiTransferSender.send(menu, JeiTransferCells.candidates(recipe, display, GRID_SIZE), true);
+        String recipeId = recipe.id().toString();
+        if (maxTransfer) {
+            menu.fillRecipeMax(recipeId);
+        } else {
+            menu.fillRecipeCrystals(recipeId);
         }
         cir.setReturnValue(null);
         cir.cancel();

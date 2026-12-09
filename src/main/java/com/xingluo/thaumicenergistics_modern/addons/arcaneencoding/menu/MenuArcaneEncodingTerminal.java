@@ -71,6 +71,13 @@ public abstract class MenuArcaneEncodingTerminal extends MenuEssentiaTerminalBas
 
     public static final int GRID_SIZE = PartArcaneEncodingTerminal.GRID_SIZE;
 
+    /**
+     * 两个具体菜单形态（知识核心 / 标准）。JEI 按菜单<b>实际类</b>查配方转移处理器，
+     * 注册时写抽象基类不会命中子类，所以凡是要按容器类注册到 JEI 的东西都得遍历这张表。
+     */
+    public static final List<Class<? extends MenuArcaneEncodingTerminal>> CONCRETE_TYPES =
+            List.of(MenuArcaneEncodingCore.class, MenuArcaneEncodingStandard.class);
+
     public static final int PATTERN_COLUMNS = 3;
 
     public static final int PATTERN_ROWS = 7;

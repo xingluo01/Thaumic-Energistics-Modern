@@ -8,6 +8,7 @@ import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.KeyCounter;
 import appeng.api.storage.MEStorage;
 import appeng.api.storage.StorageHelper;
+import appeng.helpers.ICraftingGridMenu;
 import appeng.util.inv.PlayerInternalInventory;
 import com.beiwu.thaumicenergistics_ce.menu.MenuArcaneCraftingTerminal;
 import com.xingluo.thaumicenergistics_modern.mixin.MEStorageMenuAccessor;
@@ -33,7 +34,12 @@ public final class ArcaneGridFiller {
 
     private ArcaneGridFiller() {}
 
-    public static void fill(MenuArcaneCraftingTerminal menu, Player player, List<List<ItemStack>> cells) {
+    /**
+     * @param craftMissing Ctrl 语义：填完仍空着、但配方确实要东西的格子，按 AE2 的
+     *                     {@code FillCraftingGridFromRecipePacket} 同款做法向合成服务下单
+     */
+    public static void fill(
+            MenuArcaneCraftingTerminal menu, Player player, List<List<ItemStack>> cells, boolean craftMissing) {
         InternalInventory grid = menu.getCraftingMatrix();
         if (grid == null) {
             return;
@@ -75,7 +81,40 @@ public final class ArcaneGridFiller {
         if (touchedStorage && node != null) {
             node.getGrid().getStorageService().invalidateCache();
         }
+        if (craftMissing) {
+            modern$orderMissing(menu, grid, cells);
+        }
         menu.broadcastChanges();
+    }
+
+    /**
+     * 把缺的格子交给合成服务下单：每格一个 {@link ICraftingGridMenu.AutoCraftEntry}，
+     * 用该格候选表里第一个能形成 {@link AEItemKey} 的栈（组件跟着走，不会把元始魔力订成一号水晶）。
+     *
+     * <p>面板没有节点（无线终端离线）时不打单，免得发一个注定失败的下单请求。</p>
+     */
+    private static void modern$orderMissing(
+            MenuArcaneCraftingTerminal menu, InternalInventory grid, List<List<ItemStack>> cells) {
+        if (menu.getGridNode() == null) {
+            return;
+        }
+        List<ICraftingGridMenu.AutoCraftEntry> orders = new ArrayList<>();
+        for (int cell = 0; cell < grid.size(); cell++) {
+            if (!grid.getStackInSlot(cell).isEmpty()) {
+                continue;
+            }
+            List<ItemStack> candidates = cell < cells.size() ? cells.get(cell) : List.of();
+            for (ItemStack candidate : candidates) {
+                AEItemKey key = candidate.isEmpty() ? null : AEItemKey.of(candidate);
+                if (key != null) {
+                    orders.add(new ICraftingGridMenu.AutoCraftEntry(key, List.of(cell)));
+                    break;
+                }
+            }
+        }
+        if (!orders.isEmpty()) {
+            menu.startAutoCrafting(orders);
+        }
     }
 
     /** 格子里现有的东西是否已经在候选之内（物品与组件都要一致，数量不管）。 */

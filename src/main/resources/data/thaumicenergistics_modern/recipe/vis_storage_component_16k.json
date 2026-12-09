@@ -19,22 +19,22 @@
   ],
   "pattern": [
     "aba",
-    "cdc",
-    "aca"
+    "bcb",
+    "ada"
   ],
   "key": {
     "a": {
-      "item": "minecraft:glowstone_dust"
+      "item": "ae2:sky_dust"
     },
     "b": {
-      "item": "ae2:calculation_processor"
+      "item": "thaumicenergistics_modern:vis_storage_component_4k"
     },
     "c": {
-      "item": "thaumicenergistics_modern:vis_storage_component_4k"
+      "item": "thaumicenergistics_modern:vis_processor"
     },
     "d": {
       "item": "ae2:quartz_glass"
     }
   },
-  "vis": 120
+  "vis": 30
 }
