@@ -41,3 +41,6 @@ _scratch/
 .DS_Store
 Thumbs.db
 src/generated/resources/.cache/
+
+# Local texture/asset tooling (texascii comparison sheets, blockbench MCP bridge)
+tools/
