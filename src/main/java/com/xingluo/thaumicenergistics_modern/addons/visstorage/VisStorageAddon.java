@@ -25,6 +25,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -134,6 +135,24 @@ public final class VisStorageAddon {
     }
 
     private VisStorageAddon() {}
+
+    /**
+     * 元件在 {@link #TIERS} 里的档位序号；不是本模组元件时返回 -1。
+     *
+     * <p>只用来比较两个元件谁更高档，调用方拿它判断能不能把低档元件的组件搬到产物上。
+     */
+    public static int cellTierIndex(ItemStack stack) {
+        if (stack.isEmpty()) {
+            return -1;
+        }
+        for (int index = 0; index < TIERS.size(); index++) {
+            DeferredItem<Item> cell = CELLS.get(TIERS.get(index).id());
+            if (cell != null && stack.is(cell.get())) {
+                return index;
+            }
+        }
+        return -1;
+    }
 
     public static void register(IEventBus bus) {
         // 部件模型必须在 AE2 的 ModelEvent.RegisterAdditional 冻结注册表之前登记，
