@@ -8,7 +8,6 @@
     "MenuEssentiaTerminalBaseMixin",
     "OccultMonitorAutoInfusionMixin",
     "OccultMonitorBlockMixin",
-    "EssentiaKeyDisplayNameMixin",
     "EssentiaVisibilityMixin",
     "UpgradesEssentiaCardMixin",
     "CraftingServiceResearchGateMixin",

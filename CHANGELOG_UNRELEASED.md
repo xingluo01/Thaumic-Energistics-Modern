@@ -131,6 +131,7 @@
 - 修复奥术合成终端非 Ctrl 转移时水晶被填成同一种：上游走 AE2 的九宫填充包，服务端把模板重新包成 `Ingredient` 只认物品、丢组件；现改为在发包点拦下 AE2 的载荷、改发本模组的逐格候选（`JeiTransferSender`），Ctrl 与非 Ctrl 同一条路径，`craftMissing` 只由修饰键决定，其余网络包原样透传。
 
 ### 移除
+- 移除 `EssentiaKeyDisplayNameMixin`：要素显示名回到上游自己的实现，本仓不再单独注入一层。
 - 移除炼金供应器/接收器的四个临时 mixin 与接收器选区 mixin，以及 `addons/alchemyprovider` 辅助类（差额取料、缓冲落盘、在途隐藏、链路退费、源质流）：TECE 2.7.6.4 已原生实现同套行为（`pendingDelivery` 退还未送达源质、1.6 kAE 能量缓存、`movedFaces` 供渲染取色）。
 - 移除 `EssentiaVesselDecorationMixin`：2.7.6.4 的 `EssentiaFillHelper.emptyIntoNetwork` 改为返回 `DepositResult`，内部 `copy()` + `detachJarLabels` 保留标签；`ModernEssentiaOps.deposit` 随之改取 `remaining()`，`overflow()` 先回背包、满了掉脚边。
 - 移除奥术与原版配方的两个 JEI 转移 mixin、`arcanecrafting.jei.mixins.json` 与配套的 `JeiMixinGate`：2.7.6.4 自带按存量挑模板（组件原样保留）、Ctrl 缺料下单与缺料标红，本仓旧实现会顶掉这些新行为。结果槽上重复的「法杖已覆盖要素」剔除也一并删除——上游 `crystalsForTransfer` 已按 `crystalFirst` 分支给出 `crystalsNeeded()`。（Ctrl 缺料放行的语义后来由 `ArcaneCraftingTransferCtrlMixin` 单独补回，见修复段；模板挑选与可合成提示仍走上游。）
