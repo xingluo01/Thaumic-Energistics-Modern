@@ -1,0 +1,28 @@
+{
+  "type": "thaumaturge:arcane_workbench_shaped",
+  "crystals": [],
+  "key": {
+    "a": {
+      "item": "ae2:sky_dust"
+    },
+    "b": {
+      "item": "thaumicenergistics_modern:silverwood_crystal"
+    },
+    "c": {
+      "item": "thaumicenergistics_modern:vis_processor"
+    }
+  },
+  "pattern": [
+    "aba",
+    "bcb",
+    "aba"
+  ],
+  "research": {
+    "entry": "thaumicenergistics_modern:vis_storage_1k"
+  },
+  "result": {
+    "count": 1,
+    "id": "thaumicenergistics_modern:vis_storage_component_1k"
+  },
+  "vis": 30
+}

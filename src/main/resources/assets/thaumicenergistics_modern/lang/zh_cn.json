@@ -142,7 +142,7 @@
   "gui.thaumicenergistics_modern.network_scanner.jade.learned": "已了解知识物品：%s",
   "gui.thaumicenergistics_modern.network_scanner.jade.unbound": "无",
   "item.thaumicenergistics_modern.vis_connection_card.bind_hint": "Shift+右键绑定魔力中继接口（输出端）",
-  "item.thaumicenergistics_modern.vis_connection_card.frequency": "绑定频率",
+  "item.thaumicenergistics_modern.vis_connection_card.frequency": "频率：%s",
   "item.thaumicenergistics_modern.vis_connection_card.frequency.unknown": "未知",
   "tc.research_name.NETWORKSCANNER": "永不眨眼之镜",
   "tc.research_text.NETWORKSCANNER.stage.1": "同一批材料被我翻了又翻。可网络的存货里本就躺着世上每一种东西，它不会累。蕴魔观测者已经教会我「方块也能看」，缺的只是一只眼睛。把魔导透镜架上去，它便会替我把网络里的东西一样一样看过去，记下看到的一切。",

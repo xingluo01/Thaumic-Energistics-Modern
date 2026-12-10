@@ -1,0 +1,42 @@
+{
+  "type": "thaumaturge:arcane_workbench_shapeless",
+  "crystals": [
+    {
+      "aspect": "thaumaturge:aer"
+    },
+    {
+      "aspect": "thaumaturge:ordo"
+    }
+  ],
+  "ingredients": [
+    {
+      "item": "ae2:pattern_encoding_terminal"
+    },
+    {
+      "item": "thaumicenergistics_ce:knowledge_core"
+    },
+    {
+      "item": "thaumaturge:ingot_thaumium"
+    },
+    {
+      "item": "thaumaturge:ingot_thaumium"
+    },
+    {
+      "item": "thaumicenergistics_ce:mystic_processor"
+    },
+    {
+      "item": "ae2:quartz_glass"
+    },
+    {
+      "item": "ae2:quartz_glass"
+    }
+  ],
+  "research": {
+    "entry": "thaumicenergistics_modern:arcane_encoding_terminal"
+  },
+  "result": {
+    "count": 1,
+    "id": "thaumicenergistics_modern:arcane_encoding_terminal"
+  },
+  "vis": 80
+}

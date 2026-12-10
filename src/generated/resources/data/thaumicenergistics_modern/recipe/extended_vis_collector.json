@@ -1,0 +1,41 @@
+{
+  "type": "thaumaturge:arcane_workbench_shaped",
+  "crystals": [
+    {
+      "aspect": "thaumaturge:perditio"
+    }
+  ],
+  "key": {
+    "C": {
+      "item": "thaumicenergistics_ce:diffusion_core"
+    },
+    "D": {
+      "tag": "thaumaturge:vis_crystals"
+    },
+    "M": {
+      "item": "thaumicenergistics_modern:vis_processor"
+    },
+    "N": {
+      "item": "thaumaturge:arcane_workbench_charger"
+    },
+    "O": {
+      "item": "thaumicenergistics_modern:vis_collector"
+    },
+    "T": {
+      "item": "thaumaturge:ingot_thaumium"
+    }
+  },
+  "pattern": [
+    "TNT",
+    "OMO",
+    "DCD"
+  ],
+  "research": {
+    "entry": "thaumicenergistics_modern:vis_collector"
+  },
+  "result": {
+    "count": 1,
+    "id": "thaumicenergistics_modern:extended_vis_collector"
+  },
+  "vis": 120
+}

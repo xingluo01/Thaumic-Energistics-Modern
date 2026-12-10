@@ -1,0 +1,52 @@
+{
+  "type": "thaumaturge:infusion",
+  "aspects": [
+    {
+      "amount": 96,
+      "aspect": "thaumaturge:praecantatio"
+    },
+    {
+      "amount": 64,
+      "aspect": "thaumaturge:vitreus"
+    },
+    {
+      "amount": 64,
+      "aspect": "thaumaturge:auram"
+    },
+    {
+      "amount": 32,
+      "aspect": "thaumaturge:herba"
+    }
+  ],
+  "catalyst": {
+    "item": "thaumaturge:sapling_silverwood"
+  },
+  "components": [
+    {
+      "item": "ae2:charged_certus_quartz_crystal"
+    },
+    {
+      "item": "ae2:charged_certus_quartz_crystal"
+    },
+    {
+      "item": "thaumaturge:essentia_crystal"
+    },
+    {
+      "item": "thaumaturge:essentia_crystal"
+    },
+    {
+      "item": "thaumaturge:salis_mundus"
+    },
+    {
+      "item": "thaumaturge:amber"
+    }
+  ],
+  "instability": 12,
+  "research": {
+    "entry": "thaumicenergistics_modern:crystal_silverwood"
+  },
+  "result": {
+    "count": 1,
+    "id": "thaumicenergistics_modern:crystal_silverwood_sapling"
+  }
+}

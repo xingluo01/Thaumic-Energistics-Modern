@@ -25,7 +25,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * 魔力访问卡的提示行改成「绑定频率」口径。
+ * 魔力访问卡的提示行改成「频率：xxxx」口径。
  *
  * <p>上游把绑定结果写成维度与坐标，玩家看到的是一串数字，读不出这张卡接的是哪一路魔力。
  * 上游的绑定本身仍按方块位置记（{@code VisRelayPosition} 三件套不动），这里只在绑定的同一
@@ -76,7 +76,7 @@ public abstract class ItemVisConnectionCardMixin {
     /**
      * 撤掉上游的提示行，按两态重画。
      *
-     * <p>未绑定只留一行操作提示；已绑定换成「绑定频率」加一行频率值。撤销按翻译键前缀匹配，
+     * <p>未绑定只留一行操作提示；已绑定换成一行「频率：四位十六进制」。撤销按翻译键前缀匹配，
      * 上游将来加减行都不会把别的行误删。</p>
      */
     @Inject(method = "appendHoverText", at = @At("TAIL"), remap = false)
@@ -93,16 +93,12 @@ public abstract class ItemVisConnectionCardMixin {
             return;
         }
 
-        lines.add(Component.translatable("item.thaumicenergistics_modern.vis_connection_card.frequency")
+        lines.add(Component.translatable("item.thaumicenergistics_modern.vis_connection_card.frequency",
+                tag.contains(modern$FREQUENCY_KEY)
+                        ? Platform.p2p().toColoredHexString(tag.getShort(modern$FREQUENCY_KEY))
+                                .withStyle(ChatFormatting.BOLD)
+                        : Component.translatable(
+                                "item.thaumicenergistics_modern.vis_connection_card.frequency.unknown"))
                 .withStyle(ChatFormatting.GRAY));
-        if (tag.contains(modern$FREQUENCY_KEY)) {
-            lines.add(Component.empty()
-                    .withStyle(ChatFormatting.GRAY)
-                    .append(Platform.p2p().toColoredHexString(tag.getShort(modern$FREQUENCY_KEY))
-                            .withStyle(ChatFormatting.BOLD)));
-        } else {
-            lines.add(Component.translatable("item.thaumicenergistics_modern.vis_connection_card.frequency.unknown")
-                    .withStyle(ChatFormatting.GRAY));
-        }
     }
 }

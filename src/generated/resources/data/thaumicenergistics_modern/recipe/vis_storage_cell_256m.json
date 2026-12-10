@@ -1,0 +1,59 @@
+{
+  "type": "thaumaturge:arcane_workbench_shaped",
+  "crystals": [
+    {
+      "amount": 3,
+      "aspect": "thaumaturge:aer"
+    },
+    {
+      "amount": 3,
+      "aspect": "thaumaturge:aqua"
+    },
+    {
+      "amount": 3,
+      "aspect": "thaumaturge:ignis"
+    },
+    {
+      "amount": 3,
+      "aspect": "thaumaturge:ordo"
+    },
+    {
+      "amount": 3,
+      "aspect": "thaumaturge:perditio"
+    },
+    {
+      "amount": 3,
+      "aspect": "thaumaturge:terra"
+    }
+  ],
+  "key": {
+    "a": {
+      "item": "ae2:quartz_glass"
+    },
+    "b": {
+      "item": "minecraft:redstone"
+    },
+    "c": {
+      "item": "thaumicenergistics_modern:vis_storage_component_256m"
+    },
+    "d": {
+      "item": "thaumaturge:ingot_thaumium"
+    },
+    "e": {
+      "item": "thaumaturge:ingot_brass"
+    }
+  },
+  "pattern": [
+    "aba",
+    "bcb",
+    "ded"
+  ],
+  "research": {
+    "entry": "thaumicenergistics_modern:vis_storage_256m"
+  },
+  "result": {
+    "count": 1,
+    "id": "thaumicenergistics_modern:vis_storage_cell_256m"
+  },
+  "vis": 400
+}

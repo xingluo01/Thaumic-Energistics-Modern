@@ -1,0 +1,31 @@
+{
+  "type": "thaumaturge:arcane_workbench_shaped",
+  "crystals": [],
+  "key": {
+    "a": {
+      "item": "ae2:sky_dust"
+    },
+    "b": {
+      "item": "thaumicenergistics_modern:vis_storage_component_64m"
+    },
+    "c": {
+      "item": "thaumicenergistics_modern:vis_processor"
+    },
+    "d": {
+      "item": "ae2:quartz_glass"
+    }
+  },
+  "pattern": [
+    "aba",
+    "bcb",
+    "ada"
+  ],
+  "research": {
+    "entry": "thaumicenergistics_modern:vis_storage_256m"
+  },
+  "result": {
+    "count": 1,
+    "id": "thaumicenergistics_modern:vis_storage_component_256m"
+  },
+  "vis": 30
+}

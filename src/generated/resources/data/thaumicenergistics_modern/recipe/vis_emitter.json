@@ -1,0 +1,44 @@
+{
+  "type": "thaumaturge:arcane_workbench_shaped",
+  "crystals": [
+    {
+      "aspect": "thaumaturge:ordo"
+    }
+  ],
+  "key": {
+    "B": {
+      "item": "thaumicenergistics_modern:vis_processor"
+    },
+    "C": {
+      "type": "neoforge:components",
+      "components": {
+        "thaumaturge:crystal_aspect": {
+          "aspect": "thaumaturge:auram"
+        }
+      },
+      "items": "thaumaturge:essentia_crystal"
+    },
+    "E": {
+      "item": "thaumicenergistics_ce:coalescence_core"
+    },
+    "M": {
+      "item": "ae2:level_emitter"
+    },
+    "T": {
+      "item": "thaumaturge:ingot_thaumium"
+    }
+  },
+  "pattern": [
+    "TBT",
+    "CMC",
+    "TET"
+  ],
+  "research": {
+    "entry": "thaumicenergistics_modern:vis_emitter"
+  },
+  "result": {
+    "count": 1,
+    "id": "thaumicenergistics_modern:vis_emitter"
+  },
+  "vis": 60
+}

@@ -21,58 +21,80 @@
     ],
     "thaumicenergistics_modern:crystal_silverwood_leaves": [
       {
-        "aspect": "thaumaturge:herba",
-        "amount": 3
+        "amount": 3,
+        "aspect": "thaumaturge:herba"
       },
       {
-        "aspect": "thaumaturge:vitreus",
-        "amount": 2
+        "amount": 2,
+        "aspect": "thaumaturge:vitreus"
       },
       {
-        "aspect": "thaumaturge:auram",
-        "amount": 1
+        "amount": 1,
+        "aspect": "thaumaturge:auram"
       }
     ],
     "thaumicenergistics_modern:fat_silverwood_log": [
       {
-        "aspect": "thaumaturge:herba",
-        "amount": 20
+        "amount": 20,
+        "aspect": "thaumaturge:herba"
       },
       {
-        "aspect": "thaumaturge:auram",
-        "amount": 10
+        "amount": 10,
+        "aspect": "thaumaturge:auram"
       },
       {
-        "aspect": "thaumaturge:vitreus",
-        "amount": 5
+        "amount": 5,
+        "aspect": "thaumaturge:vitreus"
       }
     ],
     "thaumicenergistics_modern:silverwood_crystal_shard": [
       {
-        "aspect": "thaumaturge:vitreus",
-        "amount": 2
+        "amount": 2,
+        "aspect": "thaumaturge:vitreus"
       },
       {
-        "aspect": "thaumaturge:auram",
-        "amount": 1
+        "amount": 1,
+        "aspect": "thaumaturge:auram"
       }
     ],
     "thaumicenergistics_modern:vis_circuit_board": [
       {
-        "aspect": "thaumaturge:instrumentum",
-        "amount": 5
+        "amount": 5,
+        "aspect": "thaumaturge:instrumentum"
       },
       {
-        "aspect": "thaumaturge:fabrico",
-        "amount": 5
+        "amount": 5,
+        "aspect": "thaumaturge:fabrico"
       },
       {
-        "aspect": "thaumaturge:vitreus",
-        "amount": 5
+        "amount": 5,
+        "aspect": "thaumaturge:vitreus"
       },
       {
-        "aspect": "thaumaturge:praecantatio",
-        "amount": 3
+        "amount": 3,
+        "aspect": "thaumaturge:praecantatio"
+      }
+    ],
+    "thaumicenergistics_modern:vis_processor": [
+      {
+        "amount": 3,
+        "aspect": "thaumaturge:instrumentum"
+      },
+      {
+        "amount": 3,
+        "aspect": "thaumaturge:fabrico"
+      },
+      {
+        "amount": 3,
+        "aspect": "thaumaturge:vitreus"
+      },
+      {
+        "amount": 6,
+        "aspect": "thaumaturge:praecantatio"
+      },
+      {
+        "amount": 3,
+        "aspect": "thaumaturge:potentia"
       }
     ],
     "thaumicenergistics_modern:wireless_arcane_encoding_terminal": [

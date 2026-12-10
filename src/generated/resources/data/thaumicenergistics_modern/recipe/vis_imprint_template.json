@@ -1,0 +1,42 @@
+{
+  "type": "thaumaturge:infusion",
+  "aspects": [
+    {
+      "amount": 48,
+      "aspect": "thaumaturge:praecantatio"
+    },
+    {
+      "amount": 32,
+      "aspect": "thaumaturge:instrumentum"
+    },
+    {
+      "amount": 16,
+      "aspect": "thaumaturge:auram"
+    }
+  ],
+  "catalyst": {
+    "tag": "ae2:inscriber_presses"
+  },
+  "components": [
+    {
+      "item": "thaumicenergistics_modern:silverwood_crystal"
+    },
+    {
+      "item": "thaumicenergistics_modern:silverwood_crystal"
+    },
+    {
+      "item": "thaumaturge:amber"
+    },
+    {
+      "item": "thaumaturge:salis_mundus"
+    }
+  ],
+  "instability": 4,
+  "research": {
+    "entry": "thaumicenergistics_modern:crystal_silverwood"
+  },
+  "result": {
+    "count": 1,
+    "id": "thaumicenergistics_modern:vis_imprint_template"
+  }
+}

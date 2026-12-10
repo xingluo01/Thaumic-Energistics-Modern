@@ -1,0 +1,41 @@
+{
+  "type": "thaumaturge:arcane_workbench_shaped",
+  "crystals": [
+    {
+      "aspect": "thaumaturge:ordo"
+    }
+  ],
+  "key": {
+    "C": {
+      "item": "thaumicenergistics_ce:coalescence_core"
+    },
+    "D": {
+      "tag": "thaumaturge:vis_crystals"
+    },
+    "M": {
+      "item": "thaumicenergistics_modern:vis_processor"
+    },
+    "N": {
+      "item": "thaumaturge:arcane_workbench_charger"
+    },
+    "O": {
+      "item": "thaumicenergistics_modern:vis_emitter"
+    },
+    "T": {
+      "item": "thaumaturge:ingot_thaumium"
+    }
+  },
+  "pattern": [
+    "TNT",
+    "OMO",
+    "DCD"
+  ],
+  "research": {
+    "entry": "thaumicenergistics_modern:vis_emitter"
+  },
+  "result": {
+    "count": 1,
+    "id": "thaumicenergistics_modern:extended_vis_emitter"
+  },
+  "vis": 120
+}

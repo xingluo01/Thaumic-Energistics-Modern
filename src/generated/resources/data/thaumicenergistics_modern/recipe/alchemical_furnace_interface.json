@@ -1,0 +1,32 @@
+{
+  "type": "thaumaturge:arcane_workbench_shaped",
+  "crystals": [
+    {
+      "aspect": "thaumaturge:aqua"
+    }
+  ],
+  "key": {
+    "A": {
+      "item": "ae2:quartz_glass"
+    },
+    "B": {
+      "item": "thaumaturge:advanced_alchemical_construct"
+    },
+    "C": {
+      "item": "ae2:interface"
+    }
+  },
+  "pattern": [
+    "BAB",
+    "ACA",
+    "BAB"
+  ],
+  "research": {
+    "entry": "thaumicenergistics_modern:alchemical_furnace_interface"
+  },
+  "result": {
+    "count": 1,
+    "id": "thaumicenergistics_modern:alchemical_furnace_interface"
+  },
+  "vis": 40
+}

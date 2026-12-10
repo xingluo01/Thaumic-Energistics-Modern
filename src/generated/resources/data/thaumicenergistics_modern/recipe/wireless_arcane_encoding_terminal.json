@@ -1,0 +1,33 @@
+{
+  "type": "thaumaturge:arcane_workbench_shapeless",
+  "crystals": [
+    {
+      "aspect": "thaumaturge:aer"
+    },
+    {
+      "aspect": "thaumaturge:ordo"
+    }
+  ],
+  "ingredients": [
+    {
+      "item": "thaumicenergistics_modern:arcane_encoding_terminal"
+    },
+    {
+      "item": "ae2:wireless_receiver"
+    },
+    {
+      "item": "thaumicenergistics_ce:mystic_processor"
+    },
+    {
+      "item": "thaumaturge:ingot_thaumium"
+    }
+  ],
+  "research": {
+    "entry": "thaumicenergistics_modern:arcane_encoding_terminal"
+  },
+  "result": {
+    "count": 1,
+    "id": "thaumicenergistics_modern:wireless_arcane_encoding_terminal"
+  },
+  "vis": 60
+}

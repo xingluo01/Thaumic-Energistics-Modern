@@ -1,0 +1,17 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "ae2wtlib"
+    }
+  ],
+  "type": "ae2wtlib:combine",
+  "terminalA": {
+    "item": "thaumicenergistics_ce:wireless_arcane_crafting_terminal"
+  },
+  "terminalAName": "thaumicenergistics_arcane_crafting",
+  "terminalB": {
+    "item": "thaumicenergistics_modern:wireless_arcane_encoding_terminal"
+  },
+  "terminalBName": "thaumicenergistics_arcane_encoding"
+}

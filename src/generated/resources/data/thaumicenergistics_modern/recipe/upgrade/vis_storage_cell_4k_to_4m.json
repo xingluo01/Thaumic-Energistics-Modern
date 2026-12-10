@@ -1,0 +1,7 @@
+{
+  "type": "ae2:storage_cell_upgrade",
+  "input_cell": "thaumicenergistics_modern:vis_storage_cell_4k",
+  "input_component": "thaumicenergistics_modern:vis_storage_component_4m",
+  "result_cell": "thaumicenergistics_modern:vis_storage_cell_4m",
+  "result_component": "thaumicenergistics_modern:vis_storage_component_4k"
+}
