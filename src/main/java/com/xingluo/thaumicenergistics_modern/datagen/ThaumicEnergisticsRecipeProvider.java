@@ -1,6 +1,7 @@
 package com.xingluo.thaumicenergistics_modern.datagen;
 
 import appeng.recipes.game.StorageCellDisassemblyRecipe;
+import appeng.recipes.game.StorageCellUpgradeRecipe;
 import appeng.recipes.handlers.InscriberProcessType;
 import appeng.recipes.handlers.InscriberRecipeBuilder;
 import com.leclowndu93150.thaumaturge.api.aspect.AspectInstance;
@@ -412,16 +413,7 @@ public final class ThaumicEnergisticsRecipeProvider extends RecipeProvider {
                 stack("vis_storage_housing")), null);
     }
 
-    /**
-     * 元件拆解与跨档升级：档位按 {@link #TIERS} 升序，任意两档之间只朝高阶升一次。
-     *
-     * <p>拆解走 AE2 的 {@link StorageCellDisassemblyRecipe}，与 AE2 元件共用同一套潜行手势。
-     * 升级走奥术工作台：低档元件 + 目标档组件，固定 30 Vis，研究门槛跟着目标档走；
-     * 低档组件随元件一起被消耗，不再像 AE2 合成格配方那样退回。</p>
-     *
-     * <p>奥术配方产出的是干净的新物品，元件的源质内容、分区与升级卡保存在组件里。
-     * 这部分由 {@code ArcaneCellComponentCarryMixin} 在产物生成后从输入元件补回。</p>
-     */
+    /** 元件拆解与升级：档位按 {@link #TIERS} 升序，任意两档之间只朝高阶升一次。 */
     private void storageCellRecipes(RecipeOutput output) {
         for (int from = 0; from < TIERS.size(); from++) {
             String tier = TIERS.get(from);
@@ -433,11 +425,13 @@ public final class ThaumicEnergisticsRecipeProvider extends RecipeProvider {
 
             for (int to = from + 1; to < TIERS.size(); to++) {
                 String target = TIERS.get(to);
-                arcaneShapeless("vis_storage_cell_" + tier + "_to_" + target, "vis_storage_cell_" + target,
-                                30, "vis_storage_" + target)
-                        .requires(ing(MOD_ID + ":vis_storage_cell_" + tier))
-                        .requires(ing(MOD_ID + ":vis_storage_component_" + target))
-                        .save(output, id("upgrade/vis_storage_cell_" + tier + "_to_" + target));
+                output.accept(id("upgrade/vis_storage_cell_" + tier + "_to_" + target),
+                        new StorageCellUpgradeRecipe(
+                                item(MOD_ID + ":vis_storage_cell_" + tier),
+                                item(MOD_ID + ":vis_storage_component_" + target),
+                                item(MOD_ID + ":vis_storage_cell_" + target),
+                                item(MOD_ID + ":vis_storage_component_" + tier)),
+                        null);
             }
         }
     }

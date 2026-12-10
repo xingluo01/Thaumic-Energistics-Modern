@@ -1,20 +1,7 @@
 {
-  "type": "thaumaturge:arcane_workbench_shapeless",
-  "crystals": [],
-  "ingredients": [
-    {
-      "item": "thaumicenergistics_modern:vis_storage_cell_4m"
-    },
-    {
-      "item": "thaumicenergistics_modern:vis_storage_component_16m"
-    }
-  ],
-  "research": {
-    "entry": "thaumicenergistics_modern:vis_storage_16m"
-  },
-  "result": {
-    "count": 1,
-    "id": "thaumicenergistics_modern:vis_storage_cell_16m"
-  },
-  "vis": 30
+  "type": "ae2:storage_cell_upgrade",
+  "input_cell": "thaumicenergistics_modern:vis_storage_cell_4m",
+  "input_component": "thaumicenergistics_modern:vis_storage_component_16m",
+  "result_cell": "thaumicenergistics_modern:vis_storage_cell_16m",
+  "result_component": "thaumicenergistics_modern:vis_storage_component_4m"
 }
