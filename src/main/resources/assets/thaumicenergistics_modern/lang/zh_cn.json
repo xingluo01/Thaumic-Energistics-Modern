@@ -141,7 +141,7 @@
   "gui.thaumicenergistics_modern.network_scanner.jade.owner": "绑定玩家：%s",
   "gui.thaumicenergistics_modern.network_scanner.jade.learned": "已了解知识物品：%s",
   "gui.thaumicenergistics_modern.network_scanner.jade.unbound": "无",
-  "item.thaumicenergistics_modern.vis_connection_card.bind_hint": "Shift+右键绑定魔力中继接口（输出端）",
+  "item.thaumicenergistics_modern.vis_connection_card.bind_hint": "Shift+右键绑定魔力P2P通道（输出端）",
   "item.thaumicenergistics_modern.vis_connection_card.frequency": "频率：%s",
   "item.thaumicenergistics_modern.vis_connection_card.frequency.unknown": "未知",
   "tc.research_name.NETWORKSCANNER": "永不眨眼之镜",

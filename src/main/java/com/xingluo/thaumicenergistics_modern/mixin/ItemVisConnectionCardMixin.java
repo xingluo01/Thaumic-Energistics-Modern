@@ -78,6 +78,10 @@ public abstract class ItemVisConnectionCardMixin {
      *
      * <p>未绑定只留一行操作提示；已绑定换成一行「频率：四位十六进制」。撤销按翻译键前缀匹配，
      * 上游将来加减行都不会把别的行误删。</p>
+     *
+     * <p>「绑过没有」按频率键判定，不按坐标键：上游新版的 {@code bind()} 只写频率、不再写
+     * {@code VisRelayPosition}，按坐标判定会让新卡一直显示未绑定；本仓注入层在旧版上会补写频率，
+     * 两种上游都能判对。旧卡（本次更新前绑定的）没有频率键，仍按未绑定显示。</p>
      */
     @Inject(method = "appendHoverText", at = @At("TAIL"), remap = false)
     private void modern$rewriteTooltip(ItemStack stack, Item.TooltipContext context, List<Component> lines,
@@ -87,18 +91,18 @@ public abstract class ItemVisConnectionCardMixin {
 
         var data = stack.get(DataComponents.CUSTOM_DATA);
         CompoundTag tag = data == null ? null : data.copyTag();
-        if (tag == null || !tag.contains("VisRelayPosition")) {
+        if (tag == null || !tag.contains(modern$FREQUENCY_KEY)) {
             lines.add(Component.translatable("item.thaumicenergistics_modern.vis_connection_card.bind_hint")
                     .withStyle(ChatFormatting.GRAY));
             return;
         }
 
         lines.add(Component.translatable("item.thaumicenergistics_modern.vis_connection_card.frequency",
-                tag.contains(modern$FREQUENCY_KEY)
-                        ? Platform.p2p().toColoredHexString(tag.getShort(modern$FREQUENCY_KEY))
-                                .withStyle(ChatFormatting.BOLD)
-                        : Component.translatable(
-                                "item.thaumicenergistics_modern.vis_connection_card.frequency.unknown"))
+                tag.getShort(modern$FREQUENCY_KEY) == 0
+                        ? Component.translatable(
+                                "item.thaumicenergistics_modern.vis_connection_card.frequency.unknown")
+                        : Platform.p2p().toColoredHexString(tag.getShort(modern$FREQUENCY_KEY))
+                                .withStyle(ChatFormatting.BOLD))
                 .withStyle(ChatFormatting.GRAY));
     }
 }

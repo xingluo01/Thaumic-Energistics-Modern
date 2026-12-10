@@ -141,7 +141,7 @@
   "gui.thaumicenergistics_modern.network_scanner.jade.owner": "Bound player: %s",
   "gui.thaumicenergistics_modern.network_scanner.jade.learned": "Items understood: %s",
   "gui.thaumicenergistics_modern.network_scanner.jade.unbound": "nobody",
-  "item.thaumicenergistics_modern.vis_connection_card.bind_hint": "Shift+Right-click a Vis Relay Interface (output) to bind",
+  "item.thaumicenergistics_modern.vis_connection_card.bind_hint": "Shift+Right-click a Vis P2P Tunnel (output) to bind",
   "item.thaumicenergistics_modern.vis_connection_card.frequency": "Frequency: %s",
   "item.thaumicenergistics_modern.vis_connection_card.frequency.unknown": "unknown",
   "tc.research_name.NETWORKSCANNER": "A Lens That Never Blinks",

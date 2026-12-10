@@ -1,11 +1,14 @@
 package com.xingluo.thaumicenergistics_modern.addons.arcanecrafting.mixin.jei;
 
+import appeng.integration.modules.itemlists.TransferHelper;
 import appeng.menu.SlotSemantics;
 import appeng.menu.me.common.IClientRepo;
+import appeng.menu.me.items.CraftingTermMenu;
 import com.beiwu.thaumicenergistics_ce.menu.MenuArcaneCraftingTerminal;
 import com.xingluo.thaumicenergistics_modern.integration.jei.JeiTransferCells;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import mezz.jei.api.gui.builder.ITooltipBuilder;
 import mezz.jei.api.gui.ingredient.IRecipeSlotView;
@@ -13,7 +16,6 @@ import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.transfer.IRecipeTransferError;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -24,20 +26,12 @@ import net.minecraft.world.item.crafting.RecipeHolder;
  *
  * <p>上游 TECE 的 {@code CraftableIngredients} 只给 {@code getButtonHighlightColor}，JEI 于是把转移按钮
  * 涂成一块纯色；AE2 自家的终端会逐格给输入槽着色（真缺的红、可下单的蓝）、在按钮角上标缺几味、
- * 悬停列出缺什么。这里对齐后者：颜色与 AE2 同一组数值，缺料格也能定位到具体槽位。</p>
+ * 悬停列出缺什么。这里对齐后者：配色与文案都直接取 AE2 的 {@code TransferHelper} 常量与
+ * {@code createCraftingTooltip}，不再维护一套平行措辞。</p>
  *
  * <p>只在客户端使用：{@code showError} 要 {@link GuiGraphics}，所以放在 client 源集。</p>
  */
 final class ArcaneTransferHint implements IRecipeTransferError {
-
-    /** 真缺（网络既没存量也不能下单），与 AE2 的 0x66FF0000 一致。 */
-    private static final int MISSING_COLOR = 0x66FF0000;
-
-    /** 缺但网络能下单，与 AE2 的 0x400000FF 一致。 */
-    private static final int CRAFTABLE_COLOR = 0x400000FF;
-
-    /** 按钮高亮色沿用上游那个蓝，AE2 也是这个色系。 */
-    private static final int HIGHLIGHT_COLOR = 0xFF5555FF;
 
     private final List<Integer> missing;
 
@@ -117,9 +111,16 @@ final class ArcaneTransferHint implements IRecipeTransferError {
         return Type.COSMETIC;
     }
 
+    /**
+     * 未按 Ctrl 是橙色（还来得及改主意），按下后转蓝（这次会向网络下单）。
+     * 取值来自 AE2 的按钮色常量：JEI 对 {@code COSMETIC} 按钮是在画完按钮之后整块 {@code fill}，
+     * AE2 的常量带 {@code 0x80} 透明度，不会把底图和箭头盖成色块。
+     */
     @Override
     public int getButtonHighlightColor() {
-        return HIGHLIGHT_COLOR;
+        return craftMissing
+                ? TransferHelper.BLUE_PLUS_BUTTON_COLOR
+                : TransferHelper.ORANGE_PLUS_BUTTON_COLOR;
     }
 
     /** 逐格着色：与 AE2 一样按配方输入槽的位置画，坐标系是配方局部坐标。 */
@@ -136,10 +137,10 @@ final class ArcaneTransferHint implements IRecipeTransferError {
         pose.pushPose();
         pose.translate(recipeX, recipeY, 0);
         for (int cell : missing) {
-            modern$highlight(views, cell, graphics, MISSING_COLOR);
+            modern$highlight(views, cell, graphics, TransferHelper.RED_SLOT_HIGHLIGHT_COLOR);
         }
         for (int cell : craftable) {
-            modern$highlight(views, cell, graphics, CRAFTABLE_COLOR);
+            modern$highlight(views, cell, graphics, TransferHelper.BLUE_SLOT_HIGHLIGHT_COLOR);
         }
         pose.popPose();
     }
@@ -162,12 +163,10 @@ final class ArcaneTransferHint implements IRecipeTransferError {
         if (getMissingCountHint() == 0) {
             return;
         }
-        // 文案复用 TECE 已有的两条：可下单的那部分告诉玩家按 Ctrl，真缺的那部分直说凑不齐
-        if (!craftable.isEmpty() && !craftMissing) {
-            tooltip.add(Component.translatable("thaumicenergistics_ce.jei.transfer.ctrl_click"));
-        }
-        if (!missing.isEmpty()) {
-            tooltip.add(Component.translatable("thaumicenergistics_ce.jei.transfer.missing_ingredients"));
-        }
+        // 文案直接取 AE2 的 JEI 集成：两个终端看到的说法一致，本仓不再维护一套平行措辞。
+        tooltip.addAll(TransferHelper.createCraftingTooltip(
+                new CraftingTermMenu.MissingIngredientSlots(
+                        new HashSet<>(missing), new HashSet<>(craftable)),
+                craftMissing, true));
     }
 }

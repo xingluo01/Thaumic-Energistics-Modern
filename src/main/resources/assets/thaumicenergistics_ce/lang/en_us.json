@@ -29,6 +29,8 @@
   "block.thaumicenergistics_ce.infusion_provider": "ME Infusion Provider",
   "block.thaumicenergistics_ce.knowledge_inscriber": "ME Knowledge Inscriber",
   "block.thaumicenergistics_ce.occult_monitor": "ME Occult Monitor",
-  "item.thaumicenergistics_ce.vis_interface": "ME Vis Relay Interface",
-  "item.thaumicenergistics_ce.flux_transfer_interface": "ME Flux Transfer Interface"
+  "item.thaumicenergistics_ce.vis_interface": "Vis P2P Tunnel",
+  "item.thaumicenergistics_ce.flux_transfer_interface": "Flux P2P Tunnel",
+  "tc.research_name.VISINTERFACE": "Vis P2P Tunnel",
+  "tc.research_name.FLUXTRANSFERINTERFACE": "Flux P2P Tunnel",
 }

@@ -35,7 +35,9 @@
   "block.thaumicenergistics_ce.infusion_provider": "ME注魔供應器",
   "block.thaumicenergistics_ce.knowledge_inscriber": "ME知識記錄儀",
   "block.thaumicenergistics_ce.occult_monitor": "ME蘊魔觀測器",
-  "item.thaumicenergistics_ce.vis_interface": "ME魔力中繼介面",
-  "item.thaumicenergistics_ce.flux_transfer_interface": "ME咒波傳輸介面",
+  "item.thaumicenergistics_ce.vis_interface": "魔力P2P通道",
+  "item.thaumicenergistics_ce.flux_transfer_interface": "咒波P2P通道",
+  "tc.research_name.VISINTERFACE": "魔力P2P通道",
+  "tc.research_name.FLUXTRANSFERINTERFACE": "咒波P2P通道",
   "tc.research_name.PSEUDO_DISTILESSENTIA": "源質蒸餾"
 }

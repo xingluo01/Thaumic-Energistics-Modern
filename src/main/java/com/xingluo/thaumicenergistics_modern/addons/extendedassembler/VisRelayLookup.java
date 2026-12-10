@@ -25,9 +25,6 @@ public final class VisRelayLookup {
     /** 绑定瞬间写入卡上的频率键；注入层（{@code ItemVisConnectionCardMixin}）与这里共用同一个名字。 */
     public static final String FREQUENCY_KEY = "VisRelayFrequency";
 
-    /** 上游的绑定坐标键，只用来判断「卡绑过没有」，以及旧卡的回退解析。 */
-    private static final String POSITION_KEY = "VisRelayPosition";
-
     private VisRelayLookup() {
     }
 
@@ -40,10 +37,11 @@ public final class VisRelayLookup {
      */
     static @Nullable PartVisInterface resolve(IGrid grid, ServerLevel level, ItemStack card) {
         CompoundTag tag = tagOf(card);
-        if (tag == null || !tag.contains(POSITION_KEY)) {
+        if (tag == null) {
             return null;
         }
-        if (!tag.contains(FREQUENCY_KEY)) {
+        // 频率键缺席、或频率为 0（输出端还没配对）：退回上游按坐标解析，行为与改动前一致。
+        if (!tag.contains(FREQUENCY_KEY) || tag.getShort(FREQUENCY_KEY) == 0) {
             return ItemVisConnectionCard.resolve(level, card);
         }
         short frequency = tag.getShort(FREQUENCY_KEY);
